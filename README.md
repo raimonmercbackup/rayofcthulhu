@@ -1,0 +1,65 @@
+# Ray of Cthulhu
+
+Base de aplicación web para **Ray of Cthulhu**, preparada para Cloudflare Workers.
+
+## Stack
+
+- Next.js con vinext, TypeScript y Tailwind CSS
+- shadcn/ui para componentes
+- Cloudflare Workers y D1
+- Drizzle ORM para el esquema y las consultas
+- Zod para validar datos
+
+## Desarrollo local
+
+Usa Node.js 22.23+ o 24.22+.
+
+```bash
+npm install
+npm run dev
+```
+
+## Datos de juego
+
+El modelo incluye campañas, capítulos, partidas, personajes y sus participantes.
+Para conectar una base D1:
+
+1. Crea una base con `npx cf d1 create --name ray-of-cthulhu-db` y copia el ID.
+2. Sustituye el ID local de ejemplo en `cloudflare.config.ts` por el ID de tu base
+   antes de desplegar. El ID de ejemplo permite usar D1 localmente sin credenciales.
+3. Genera nuevas migraciones después de modificar el esquema:
+
+   ```bash
+   npm run db:generate
+   ```
+
+4. Aplica las migraciones a D1 local con:
+
+   ```bash
+   npm run db:migrate -- TU_DATABASE_ID --dir ./drizzle/migrations --local
+   ```
+
+   Sustituye `TU_DATABASE_ID` por el ID configurado en `cloudflare.config.ts`.
+   Omite `--local` para aplicar las migraciones a la base remota.
+
+## Rutas principales
+
+- `/` — Crear partida o unirse con un ID.
+- `/new-game` y `/new-campaign` — Preparar sesiones y campañas.
+- `/campaigns` — Consultar campañas, capítulos y partidas.
+- `/games/<id>` — Sala para compartir el ID y ver quién se ha unido.
+- `/games/<id>/choose-player` — Entrar como master o elegir/crear personaje.
+- `/games/<id>/master` — Vista del master.
+- `/games/<id>/<character-id>` — Vista del jugador.
+- `/characters` y `/characters/<id>` — Consultar personajes y sus partidas.
+
+No hay autenticación: cualquier persona con el ID de una partida puede entrar.
+
+## Compilar y desplegar
+
+```bash
+npm run build
+npm run start
+npm run deploy
+```
+

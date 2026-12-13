@@ -1,0 +1,257 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { Eye, UserRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FormField, inputClassName, PageFrame } from "@/components/app-header";
+import { errorMessage, requestJson } from "@/lib/client-api";
+import type { Character, GameDetails, GamePlayer } from "@/lib/types";
+
+interface CharacterFields {
+  name: string;
+  playerName: string;
+  photoUrl: string;
+}
+
+export function GameJoin() {
+  const { gameId } = useParams<{ gameId: string }>();
+  const router = useRouter();
+  const [details, setDetails] = useState<GameDetails | null>(null);
+  const [characters, setCharacters] = useState<Character[]>([]);
+  const [role, setRole] = useState<"master" | "player">("player");
+  const [characterId, setCharacterId] = useState("");
+  const [createCharacter, setCreateCharacter] = useState(false);
+  const [newCharacter, setNewCharacter] = useState<CharacterFields>({
+    name: "",
+    playerName: "",
+    photoUrl: "",
+  });
+  const [masterName, setMasterName] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    Promise.all([
+      requestJson<GameDetails>(`/api/games/${gameId}`),
+      requestJson<{ characters: Character[] }>("/api/characters"),
+    ])
+      .then(([game, characterList]) => {
+        setDetails(game);
+        setCharacters(characterList.characters);
+        if (characterList.characters[0]) {
+          setCharacterId(characterList.characters[0].id);
+          setNewCharacter((current) => ({
+            ...current,
+            playerName: characterList.characters[0].playerName,
+          }));
+        }
+      })
+      .catch((cause: unknown) => setError(errorMessage(cause)));
+  }, [gameId]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+
+    try {
+      let joinedCharacterId = characterId;
+      let playerName = role === "master" ? masterName.trim() : "";
+
+      if (role === "player" && createCharacter) {
+        const { character } = await requestJson<{ character: Character }>("/api/characters", {
+          method: "POST",
+          body: JSON.stringify(newCharacter),
+        });
+        joinedCharacterId = character.id;
+        playerName = character.playerName;
+      } else if (role === "player") {
+        const selected = characters.find((character) => character.id === characterId);
+        if (!selected) {
+          setError("Elige un personaje o crea uno nuevo para unirte.");
+          setSaving(false);
+          return;
+        }
+        playerName = selected.playerName;
+      }
+
+      await requestJson<{ participant: GamePlayer }>(`/api/games/${gameId}`, {
+        method: "POST",
+        body: JSON.stringify({
+          role,
+          playerName,
+          ...(role === "player" ? { characterId: joinedCharacterId } : {}),
+        }),
+      });
+
+      router.push(role === "master" ? `/games/${gameId}/master` : `/games/${gameId}/${joinedCharacterId}`);
+    } catch (cause) {
+      setError(errorMessage(cause));
+      setSaving(false);
+    }
+  }
+
+  const masterAlreadyJoined = details?.players.some((player) => player.role === "master") ?? false;
+
+  return (
+    <PageFrame
+      description={details ? `${details.campaign.name}${details.chapter ? ` · ${details.chapter.name}` : ""}` : ""}
+      eyebrow="Entrar en la mesa"
+      title={details ? "¿Cómo vas a jugar?" : error ? "No se encontró la partida" : "Buscando partida…"}
+    >
+      {details && (
+        <form className="grid max-w-2xl gap-5" onSubmit={submit}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              className={`rounded-xl border p-4 text-left transition ${
+                role === "master"
+                  ? "border-emerald-200/50 bg-emerald-200/[0.08]"
+                  : "border-white/10 bg-white/[0.02] hover:border-white/20"
+              }`}
+              onClick={() => setRole("master")}
+              type="button"
+            >
+              <Eye aria-hidden="true" className="size-5 text-emerald-200" />
+              <span className="mt-3 block font-semibold">Soy master</span>
+              <span className="mt-1 block text-sm leading-5 text-muted-foreground">
+                Dirijo la historia y acompaño a los jugadores.
+              </span>
+            </button>
+            <button
+              className={`rounded-xl border p-4 text-left transition ${
+                role === "player"
+                  ? "border-emerald-200/50 bg-emerald-200/[0.08]"
+                  : "border-white/10 bg-white/[0.02] hover:border-white/20"
+              }`}
+              onClick={() => setRole("player")}
+              type="button"
+            >
+              <UserRound aria-hidden="true" className="size-5 text-emerald-200" />
+              <span className="mt-3 block font-semibold">Soy jugador</span>
+              <span className="mt-1 block text-sm leading-5 text-muted-foreground">
+                Elijo uno de mis investigadores o creo uno nuevo.
+              </span>
+            </button>
+          </div>
+
+          {role === "master" ? (
+            <FormField label="Tu nombre en la mesa">
+              <input
+                autoComplete="nickname"
+                className={inputClassName}
+                maxLength={100}
+                onChange={(event) => setMasterName(event.target.value)}
+                placeholder="Nombre del master"
+                required
+                value={masterName}
+              />
+              {masterAlreadyJoined && (
+                <span className="text-xs text-amber-200">
+                  Ya hay un master en esta partida. No se puede añadir otro.
+                </span>
+              )}
+            </FormField>
+          ) : (
+            <section className="grid gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+              {characters.length > 0 && (
+                <FormField label="Elige un personaje">
+                  <select
+                    className={inputClassName}
+                    disabled={createCharacter}
+                    onChange={(event) => setCharacterId(event.target.value)}
+                    value={characterId}
+                  >
+                    {characters.map((character) => (
+                      <option key={character.id} value={character.id}>
+                        {character.name} · {character.playerName}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              )}
+              <button
+                className="justify-self-start text-sm text-emerald-200 hover:text-emerald-100"
+                onClick={() => setCreateCharacter((current) => !current)}
+                type="button"
+              >
+                {createCharacter ? "← Elegir personaje existente" : "+ Crear personaje nuevo"}
+              </button>
+              {createCharacter && (
+                <div className="grid gap-4 border-t border-white/10 pt-4">
+                  <FormField label="Nombre del personaje">
+                    <input
+                      className={inputClassName}
+                      maxLength={100}
+                      onChange={(event) =>
+                        setNewCharacter((current) => ({ ...current, name: event.target.value }))
+                      }
+                      placeholder="Nombre del investigador"
+                      required
+                      value={newCharacter.name}
+                    />
+                  </FormField>
+                  <FormField label="Tu nombre de jugador">
+                    <input
+                      className={inputClassName}
+                      maxLength={100}
+                      onChange={(event) =>
+                        setNewCharacter((current) => ({
+                          ...current,
+                          playerName: event.target.value,
+                        }))
+                      }
+                      placeholder="Cómo te llamas en la mesa"
+                      required
+                      value={newCharacter.playerName}
+                    />
+                  </FormField>
+                  <FormField label="Foto (URL opcional)">
+                    <input
+                      className={inputClassName}
+                      onChange={(event) =>
+                        setNewCharacter((current) => ({ ...current, photoUrl: event.target.value }))
+                      }
+                      placeholder="https://…"
+                      type="url"
+                      value={newCharacter.photoUrl}
+                    />
+                  </FormField>
+                </div>
+              )}
+              {!createCharacter && characters.length === 0 && (
+                <Card className="border-white/10 bg-black/10">
+                  <CardHeader>
+                    <CardTitle className="text-sm">Todavía no tienes personajes</CardTitle>
+                    <CardDescription>Crea uno aquí y se añadirá a esta partida.</CardDescription>
+                  </CardHeader>
+                </Card>
+              )}
+            </section>
+          )}
+
+          {error && <p className="text-sm text-red-300">{error}</p>}
+          <div className="flex flex-wrap gap-3">
+            <Button
+              className="rounded-full bg-emerald-200 px-5 text-zinc-950 hover:bg-emerald-100"
+              disabled={saving || (role === "master" && masterAlreadyJoined)}
+              type="submit"
+            >
+              {saving ? "Entrando…" : role === "master" ? "Entrar como master" : "Unirme como jugador"}
+            </Button>
+            <Button className="rounded-full" render={<Link href={`/games/${gameId}`} />} variant="outline">
+              Volver a la sala
+            </Button>
+          </div>
+        </form>
+      )}
+      {!details && error && (
+        <Button className="rounded-full" render={<Link href="/" />} variant="outline">
+          Volver al inicio
+        </Button>
+      )}
+    </PageFrame>
+  );
+}
