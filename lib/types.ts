@@ -38,6 +38,8 @@ export interface Character extends CharacterProfile {
   id: string;
   name: string;
   playerName: string;
+  occupation: string;
+  occupationId: string;
   photoUrl: string | null;
   sheet: CharacterSheet | null;
   createdAt: string;

@@ -46,9 +46,27 @@ export interface EducationAgeCheck {
   increase: number;
 }
 
+export interface CharacterSkill {
+  name: string;
+  specialization: string;
+  notes: string;
+  baseValue: number;
+  occupationPoints: number;
+  personalInterestPoints: number;
+  value: number;
+}
+
+export interface CharacterSkillAllocation {
+  name: string;
+  specialization: string;
+  occupationPoints: number;
+  personalInterestPoints: number;
+}
+
 export interface CharacterSheet {
   age: number;
   attributes: Record<CharacterAttributeKey, CharacterAttribute>;
+  skills: CharacterSkill[];
   ageAdjustments: {
     physicalDeduction: number;
     appliedTo: CharacterAttributeKey | null;
@@ -328,6 +346,32 @@ function validateAttributeRolls(age: number, rolls: CharacterAttributeRolls) {
   }
 }
 
+export function getStartingAttributeValues(
+  age: number,
+  rolls: CharacterAttributeRolls,
+): Record<CharacterAttributeKey, number> {
+  validateAge(age);
+  validateAttributeRolls(age, rolls);
+  const effects = getAgeEffects(age);
+  const luckRollIndex = effects.rollLuckTwice && rolls.luck[1].total > rolls.luck[0].total ? 1 : 0;
+  const values: Record<CharacterAttributeKey, number> = {
+    strength: rolls.strength[0].total * 5 - effects.physicalDeduction,
+    constitution: rolls.constitution[0].total * 5,
+    size: rolls.size[0].total * 5,
+    dexterity: rolls.dexterity[0].total * 5,
+    appearance: rolls.appearance[0].total * 5 - effects.appearanceDeduction,
+    intelligence: rolls.intelligence[0].total * 5,
+    power: rolls.power[0].total * 5,
+    education: rolls.education[0].total * 5 - effects.educationDeduction,
+    luck: rolls.luck[luckRollIndex].total * 5,
+  };
+
+  for (const key of characterAttributeKeys) {
+    values[key] = Math.max(1, Math.min(99, values[key]));
+  }
+  return values;
+}
+
 function createCharacterSheet(
   age: number,
   rolls: CharacterAttributeRolls,
@@ -368,6 +412,7 @@ function createCharacterSheet(
   return {
     age,
     attributes,
+    skills: [],
     ageAdjustments: {
       physicalDeduction: effects.physicalDeduction,
       appliedTo: effects.physicalDeduction > 0 ? "strength" : null,

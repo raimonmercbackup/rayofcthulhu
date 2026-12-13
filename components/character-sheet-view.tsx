@@ -5,6 +5,7 @@ import {
   type CharacterCurrentKey,
   type CharacterSheet,
 } from "@/lib/character-sheet";
+import { localizeSkillName, localizeSkillNote } from "@/lib/spanish-localization";
 
 export function CharacterSheetView({
   sheet,
@@ -119,6 +120,38 @@ export function CharacterSheetView({
         <DerivedValue label="Bonificación al daño" value={sheet.derived.damageBonus} />
         <DerivedValue label="Build" value={String(sheet.derived.build)} />
       </section>
+
+      {sheet.skills?.length > 0 && (
+        <section className="document-surface p-4 sm:p-5">
+          <div className="mb-4">
+            <h3 className={`${compact ? "font-mono" : "font-heading"} text-2xl`}>
+              Habilidades
+            </h3>
+            <p className="mt-1 text-sm text-black/65">
+              Se muestran las habilidades mejoradas; las demás conservan su valor base.
+            </p>
+          </div>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {sheet.skills.map((skill) => (
+              <li
+                className="flex items-center justify-between gap-3 border border-black/15 bg-white/30 p-3"
+                key={`${skill.name}:${skill.specialization}`}
+              >
+                <span>
+                  {localizeSkillName(skill.name)}
+                  {skill.specialization ? ` (${skill.specialization})` : ""}
+                  <span className="mt-1 block text-xs text-black/60">
+                    Base {skill.baseValue}% · +{skill.occupationPoints} ocupación · +
+                    {skill.personalInterestPoints} interés
+                    {skill.notes ? ` · ${localizeSkillNote(skill.notes)}` : ""}
+                  </span>
+                </span>
+                <strong className="font-mono text-lg">{skill.value}%</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

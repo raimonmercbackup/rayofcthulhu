@@ -27,6 +27,27 @@ export const investigators = sqliteTable("investigators", {
     .default(sql`(unixepoch())`),
 });
 
+export const skillDefinitions = sqliteTable("skill_definitions", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  baseValue: integer("base_value").notNull(),
+  notes: text("notes").notNull().default(""),
+  groups: text("groups", { mode: "json" }).$type<string[]>().notNull(),
+  requiresSpecialization: integer("requires_specialization", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const occupationDefinitions = sqliteTable("occupation_definitions", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  skillPointsFormula: text("skill_points_formula").notNull(),
+  creditRating: text("credit_rating").notNull(),
+  skillOptions: text("skill_options", { mode: "json" }).$type<string[]>().notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
 export const chapters = sqliteTable(
   "chapters",
   {
@@ -47,6 +68,8 @@ export const characters = sqliteTable("characters", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   playerName: text("player_name").notNull(),
+  occupation: text("occupation").notNull().default(""),
+  occupationId: text("occupation_id").notNull().default(""),
   photoUrl: text("photo_url"),
   sheet: text("sheet", { mode: "json" }).$type<CharacterSheet>(),
   birthPlace: text("birth_place").notNull().default(""),

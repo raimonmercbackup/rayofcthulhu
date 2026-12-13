@@ -1,0 +1,1 @@
+ALTER TABLE `characters` ADD `occupation` text DEFAULT '' NOT NULL;

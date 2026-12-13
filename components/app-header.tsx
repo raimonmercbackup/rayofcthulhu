@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Eye } from "lucide-react";
+import { HeaderDiceRoller } from "@/components/header-dice-roller";
 
 export function AppHeader() {
   return (
@@ -17,13 +18,11 @@ export function AppHeader() {
           </span>
         </span>
       </Link>
-      <nav className="flex items-center gap-4 text-sm text-muted-foreground">
-        <Link className="transition-colors hover:text-foreground" href="/campaigns">
-          Campañas
+      <nav className="flex items-center gap-3 text-sm text-muted-foreground sm:gap-5">
+        <Link className="transition-colors hover:text-foreground" href="/data">
+          Datos
         </Link>
-        <Link className="transition-colors hover:text-foreground" href="/characters">
-          Personajes
-        </Link>
+        <HeaderDiceRoller />
       </nav>
     </header>
   );

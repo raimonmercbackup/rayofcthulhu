@@ -1,4 +1,5 @@
 import type { Character } from "@/lib/types";
+import { localizeOccupationName } from "@/lib/spanish-localization";
 
 export function CharacterProfileDetails({
   character,
@@ -9,6 +10,7 @@ export function CharacterProfileDetails({
 }) {
   const personalDetails = [
     { label: "Edad", value: character.sheet?.age ? String(character.sheet.age) : "" },
+    { label: "Ocupación", value: localizeOccupationName(character.occupation) },
     { label: "Lugar de nacimiento", value: character.birthPlace },
     { label: "Lugar de residencia", value: character.residence },
     { label: "Género", value: character.gender },

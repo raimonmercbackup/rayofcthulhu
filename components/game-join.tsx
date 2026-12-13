@@ -11,6 +11,12 @@ import {
   CharacterAttributeDice,
   hasAllCharacterAttributeRolls,
 } from "@/components/character-attribute-dice";
+import {
+  CharacterSkillsBuilder,
+  emptyCharacterSkillsSelection,
+  serializeCharacterSkills,
+  type CharacterSkillsSelection,
+} from "@/components/character-skills-builder";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import { emptyCharacterProfile } from "@/lib/character-profile";
 import { encodeCharacterPhoto } from "@/lib/image-upload";
@@ -47,6 +53,9 @@ export function GameJoin() {
   const [attributeRolls, setAttributeRolls] = useState<
     Partial<Record<CharacterAttributeKey, DiceRoll[]>>
   >({});
+  const [skillSelection, setSkillSelection] = useState<CharacterSkillsSelection>(
+    emptyCharacterSkillsSelection,
+  );
   const [masterName, setMasterName] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -61,6 +70,10 @@ export function GameJoin() {
       setError("Tira los dados de todas las características antes de crear el personaje.");
       return;
     }
+    if (role === "player" && createCharacter && !skillSelection.occupation) {
+      setError("Selecciona una ocupación antes de crear el personaje.");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -70,7 +83,12 @@ export function GameJoin() {
       if (role === "player" && createCharacter) {
         const { character } = await requestJson<{ character: Character }>("/api/characters", {
           method: "POST",
-          body: JSON.stringify({ ...newCharacter, rolls: attributeRolls }),
+          body: JSON.stringify({
+            ...newCharacter,
+            occupationId: skillSelection.occupation,
+            skills: serializeCharacterSkills(skillSelection.skills),
+            rolls: attributeRolls,
+          }),
         });
         joinedCharacterId = character.id;
         playerName = character.playerName;
@@ -175,6 +193,7 @@ export function GameJoin() {
                   setRole("master");
                   setCreateCharacter(false);
                   setAttributeRolls({});
+                  setSkillSelection(emptyCharacterSkillsSelection);
                 }}
                 type="button"
               >
@@ -195,6 +214,7 @@ export function GameJoin() {
                 setRole("player");
                 setCreateCharacter(false);
                 setAttributeRolls({});
+                setSkillSelection(emptyCharacterSkillsSelection);
               }}
               type="button"
             >
@@ -239,7 +259,10 @@ export function GameJoin() {
               <button
                 className="justify-self-start text-sm text-emerald-200 hover:text-emerald-100"
                 onClick={() => {
-                  if (createCharacter) setAttributeRolls({});
+                  if (createCharacter) {
+                    setAttributeRolls({});
+                    setSkillSelection(emptyCharacterSkillsSelection);
+                  }
                   setCreateCharacter(!createCharacter);
                 }}
                 type="button"
@@ -330,6 +353,12 @@ export function GameJoin() {
                     age={newCharacter.age}
                     onRoll={recordAttributeRoll}
                   />
+                  <CharacterSkillsBuilder
+                    age={newCharacter.age}
+                    onChange={setSkillSelection}
+                    rolls={attributeRolls}
+                    value={skillSelection}
+                  />
                 </div>
               )}
               {!createCharacter && characters.length === 0 && (
@@ -351,7 +380,9 @@ export function GameJoin() {
                 saving ||
                 photoLoading ||
                 (role === "master" && masterAlreadyJoined) ||
-                (role === "player" && createCharacter && !allDiceRolled)
+                (role === "player" &&
+                  createCharacter &&
+                  (!allDiceRolled || !skillSelection.occupation))
               }
               type="submit"
             >
@@ -361,6 +392,8 @@ export function GameJoin() {
                   ? "Entrar como master"
                   : createCharacter && !allDiceRolled
                     ? "Tira todos los dados"
+                    : createCharacter && !skillSelection.occupation
+                      ? "Elige una ocupación"
                     : "Unirme como jugador"}
             </Button>
             <Button className="rounded-full" render={<Link href="/" />} variant="outline">

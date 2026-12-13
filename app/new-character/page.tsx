@@ -9,6 +9,12 @@ import {
   CharacterAttributeDice,
   hasAllCharacterAttributeRolls,
 } from "@/components/character-attribute-dice";
+import {
+  CharacterSkillsBuilder,
+  emptyCharacterSkillsSelection,
+  serializeCharacterSkills,
+  type CharacterSkillsSelection,
+} from "@/components/character-skills-builder";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import { emptyCharacterProfile } from "@/lib/character-profile";
 import {
@@ -29,6 +35,9 @@ export default function NewCharacterPage() {
   const [attributeRolls, setAttributeRolls] = useState<
     Partial<Record<CharacterAttributeKey, DiceRoll[]>>
   >({});
+  const [skillSelection, setSkillSelection] = useState<CharacterSkillsSelection>(
+    emptyCharacterSkillsSelection,
+  );
   const [photoUrl, setPhotoUrl] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -76,6 +85,10 @@ export default function NewCharacterPage() {
       setError("Tira los dados de todas las características antes de crear el personaje.");
       return;
     }
+    if (!skillSelection.occupation) {
+      setError("Selecciona una ocupación antes de crear el personaje.");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -86,6 +99,8 @@ export default function NewCharacterPage() {
           playerName,
           age,
           photoUrl,
+          occupationId: skillSelection.occupation,
+          skills: serializeCharacterSkills(skillSelection.skills),
           ...profile,
           rolls: attributeRolls,
         }),
@@ -160,11 +175,17 @@ export default function NewCharacterPage() {
         </FormField>
         <CharacterProfileFields onChange={updateProfile} value={profile} />
         <CharacterAttributeDice age={age} onRoll={recordAttributeRoll} />
+        <CharacterSkillsBuilder
+          age={age}
+          onChange={setSkillSelection}
+          rolls={attributeRolls}
+          value={skillSelection}
+        />
         {error && <p className="text-sm text-red-300">{error}</p>}
         <div className="flex gap-3">
           <Button
             className="rounded-full bg-emerald-200 px-5 text-zinc-950 hover:bg-emerald-100"
-            disabled={saving || photoLoading || !allDiceRolled}
+            disabled={saving || photoLoading || !allDiceRolled || !skillSelection.occupation}
             type="submit"
           >
             {photoLoading

@@ -59,6 +59,7 @@ export const chapterSchema = z.object({
 export const characterSchema = z.object({
   name: textField("El nombre del personaje", 100),
   playerName: textField("El nombre del jugador", 100),
+  occupationId: textField("La ocupación", 120),
   age: z.number().int().min(15).max(90).default(23),
   birthPlace: optionalTextField(200),
   residence: optionalTextField(200),
@@ -74,6 +75,19 @@ export const characterSchema = z.object({
   arcaneItems: optionalTextField(),
   strangeEncounters: optionalTextField(),
   rolls: characterRollsSchema,
+  skills: z
+    .array(
+      z
+        .object({
+          name: z.string().trim().min(1).max(100),
+          specialization: z.string().trim().max(80).default(""),
+          occupationPoints: z.number().int().min(0).max(99),
+          personalInterestPoints: z.number().int().min(0).max(99),
+        })
+        .strict(),
+    )
+    .max(100)
+    .default([]),
   photoUrl: z
     .union([
       z.literal(""),
@@ -117,6 +131,7 @@ export const characterSchema = z.object({
           path: ["rolls", key, index],
         });
       }
+
     });
   }
 });
@@ -172,6 +187,64 @@ export const masterCharacterUpdateSchema = z
   .object({
     attributes: characterAttributeUpdateSchema.optional(),
     current: characterCurrentUpdateSchema.optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0);
+
+const skillGroups = [
+  "arts",
+  "fighting",
+  "firearms",
+  "language",
+  "lore",
+  "pilot",
+  "science",
+  "survival",
+] as const;
+
+export const skillDefinitionSchema = z
+  .object({
+    name: textField("El nombre de la habilidad", 100),
+    baseValue: z.number().int().min(0).max(99),
+    notes: z.string().trim().max(120).default(""),
+    groups: z.array(z.enum(skillGroups)).max(skillGroups.length).default([]),
+    requiresSpecialization: z.boolean().default(false),
+  })
+  .strict();
+
+export const skillDefinitionUpdateSchema = z
+  .object({
+    name: textField("El nombre de la habilidad", 100).optional(),
+    baseValue: z.number().int().min(0).max(99).optional(),
+    notes: z.string().trim().max(120).optional(),
+    groups: z.array(z.enum(skillGroups)).max(skillGroups.length).optional(),
+    requiresSpecialization: z.boolean().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0);
+
+export const occupationDefinitionSchema = z
+  .object({
+    name: textField("El nombre de la ocupación", 120),
+    skillPointsFormula: textField("La fórmula de puntos", 100),
+    creditRating: textField("El rango de crédito", 100),
+    skillOptions: z
+      .array(z.string().trim().min(1).max(120))
+      .min(1)
+      .max(24),
+  })
+  .strict();
+
+export const occupationDefinitionUpdateSchema = z
+  .object({
+    name: textField("El nombre de la ocupación", 120).optional(),
+    skillPointsFormula: textField("La fórmula de puntos", 100).optional(),
+    creditRating: textField("El rango de crédito", 100).optional(),
+    skillOptions: z
+      .array(z.string().trim().min(1).max(120))
+      .min(1)
+      .max(24)
+      .optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0);

@@ -17,11 +17,12 @@ export interface DiceRollOption {
   rolls?: number;
   chooseHighest?: boolean;
   onRoll?: (rolls: DiceRoll[]) => void;
+  hideLabel?: boolean;
 }
 
-type DiceSize = "sm" | "md" | "lg";
+type DiceSize = "sm" | "md" | "lg" | "xl";
 
-const defaultDice: DiceRollOption[] = [
+export const standardDice: DiceRollOption[] = [
   { id: "d4", label: "D4", count: 1, sides: 4 },
   { id: "d6", label: "D6", count: 1, sides: 6 },
   { id: "d8", label: "D8", count: 1, sides: 8 },
@@ -33,15 +34,19 @@ const defaultDice: DiceRollOption[] = [
   { id: "2d6", label: "2D6", count: 2, sides: 6 },
 ];
 
-const sizeClasses: Record<DiceSize, { button: string; icon: string; label: string; value: string }> = {
+const sizeClasses: Record<
+  DiceSize,
+  { button: string; icon: string; label: string; value: string }
+> = {
   sm: { button: "size-8", icon: "size-8", label: "text-xs", value: "text-xs" },
   md: { button: "size-10", icon: "size-10", label: "text-sm", value: "text-sm" },
   lg: { button: "size-14", icon: "size-14", label: "text-base", value: "text-lg" },
+  xl: { button: "size-40", icon: "size-40", label: "text-base", value: "text-5xl" },
 };
 
 export function DiceRoller({
   className = "",
-  dice = defaultDice,
+  dice = standardDice,
   size = "sm",
 }: {
   className?: string;
@@ -65,6 +70,7 @@ export function DieRollButton({
   count,
   chooseHighest = false,
   description,
+  hideLabel = false,
   label,
   modifier = 0,
   multiplier = 1,
@@ -103,10 +109,12 @@ export function DieRollButton({
 
   return (
     <div className={`flex items-center gap-1.5 ${classes.label}`}>
-      <div className={description ? "grid gap-0.5" : ""}>
-        <span className="font-mono font-semibold">{label}</span>
-        {description && <span className="text-[0.65rem] text-muted-foreground">{description}</span>}
-      </div>
+      {!hideLabel && (
+        <div className={description ? "grid gap-0.5" : ""}>
+          <span className="font-mono font-semibold">{label}</span>
+          {description && <span className="text-[0.65rem] text-muted-foreground">{description}</span>}
+        </div>
+      )}
       <button
         aria-label={locked ? `${label}: ${value}, dado bloqueado` : `Tirar ${label}`}
         className={`relative grid ${classes.button} ${styles.rollButton} shrink-0 place-items-center rounded-full text-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 disabled:cursor-not-allowed disabled:opacity-70`}
