@@ -6,6 +6,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import type { CharacterSheet } from "../lib/character-sheet";
 
 export const campaigns = sqliteTable("campaigns", {
   id: text("id").primaryKey(),
@@ -47,6 +48,7 @@ export const characters = sqliteTable("characters", {
   name: text("name").notNull(),
   playerName: text("player_name").notNull(),
   photoUrl: text("photo_url"),
+  sheet: text("sheet", { mode: "json" }).$type<CharacterSheet>(),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

@@ -7,6 +7,7 @@ import { BookOpen, Check, Copy, Play, Trash2, UserRound, Users, X } from "lucide
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
+import { CharacterSheetView } from "@/components/character-sheet-view";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { GameDetails, GamePlayer } from "@/lib/types";
 
@@ -494,7 +495,7 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
               <section
                 aria-labelledby="character-detail-title"
                 aria-modal="true"
-                className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto border border-white/15 bg-background p-6 shadow-2xl"
+                className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-white/15 bg-background p-6 shadow-2xl"
                 role="dialog"
               >
                 <button
@@ -533,6 +534,9 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
                     </div>
                   )}
                 </dl>
+                {selectedPlayer.character && (
+                  <CharacterSheetView sheet={selectedPlayer.character.sheet} compact />
+                )}
                 {!selectedPlayer.character && (
                   <p className="mt-5 text-sm text-muted-foreground">
                     No hay una ficha de personaje asociada.

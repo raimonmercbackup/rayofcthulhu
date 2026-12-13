@@ -14,6 +14,7 @@ import type { Character, GameDetails, GamePlayer } from "@/lib/types";
 interface CharacterFields {
   name: string;
   playerName: string;
+  age: number;
   photoUrl: string;
 }
 
@@ -28,6 +29,7 @@ export function GameJoin() {
   const [newCharacter, setNewCharacter] = useState<CharacterFields>({
     name: "",
     playerName: "",
+    age: 23,
     photoUrl: "",
   });
   const [masterName, setMasterName] = useState("");
@@ -220,6 +222,19 @@ export function GameJoin() {
                       placeholder="Cómo te llamas en la mesa"
                       required
                       value={newCharacter.playerName}
+                    />
+                  </FormField>
+                  <FormField label="Edad (15–90 años)">
+                    <input
+                      className={inputClassName}
+                      max={90}
+                      min={15}
+                      onChange={(event) =>
+                        setNewCharacter((current) => ({ ...current, age: Number(event.target.value) }))
+                      }
+                      required
+                      type="number"
+                      value={newCharacter.age}
                     />
                   </FormField>
                   <FormField label="Fotografía (opcional, máximo 5 MB)">

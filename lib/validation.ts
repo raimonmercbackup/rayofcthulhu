@@ -26,6 +26,7 @@ export const chapterSchema = z.object({
 export const characterSchema = z.object({
   name: textField("El nombre del personaje", 100),
   playerName: textField("El nombre del jugador", 100),
+  age: z.number().int().min(15).max(90).default(23),
   photoUrl: z
     .union([
       z.literal(""),

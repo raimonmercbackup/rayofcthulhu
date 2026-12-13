@@ -13,6 +13,7 @@ export default function NewCharacterPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [playerName, setPlayerName] = useState("");
+  const [age, setAge] = useState(23);
   const [photoUrl, setPhotoUrl] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -39,7 +40,7 @@ export default function NewCharacterPage() {
     try {
       const { character } = await requestJson<{ character: Character }>("/api/characters", {
         method: "POST",
-        body: JSON.stringify({ name, playerName, photoUrl }),
+        body: JSON.stringify({ name, playerName, age, photoUrl }),
       });
       router.push(`/characters/${character.id}`);
     } catch (cause) {
@@ -50,7 +51,7 @@ export default function NewCharacterPage() {
 
   return (
     <PageFrame
-      description="Añade un investigador para usarlo en tus partidas. La ficha de juego se puede completar más adelante."
+      description="Añade un investigador. Sus características y cálculos se generarán automáticamente al guardar."
       eyebrow="Sociedad de investigadores"
       title="Crear personaje"
     >
@@ -63,6 +64,17 @@ export default function NewCharacterPage() {
             placeholder="Mabel Collins"
             required
             value={name}
+          />
+        </FormField>
+        <FormField label="Edad (15–90 años)">
+          <input
+            className={inputClassName}
+            max={90}
+            min={15}
+            onChange={(event) => setAge(Number(event.target.value))}
+            required
+            type="number"
+            value={age}
           />
         </FormField>
         <FormField label="Nombre del jugador">

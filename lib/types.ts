@@ -1,3 +1,5 @@
+import type { CharacterSheet } from "./character-sheet";
+
 export interface Chapter {
   id: string;
   campaignId: string;
@@ -21,6 +23,7 @@ export interface Character {
   name: string;
   playerName: string;
   photoUrl: string | null;
+  sheet: CharacterSheet | null;
   createdAt: string;
 }
 

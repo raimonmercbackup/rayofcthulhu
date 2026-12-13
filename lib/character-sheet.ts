@@ -1,0 +1,259 @@
+export const characterAttributeKeys = [
+  "strength",
+  "constitution",
+  "size",
+  "dexterity",
+  "appearance",
+  "intelligence",
+  "power",
+  "education",
+  "luck",
+] as const;
+
+export type CharacterAttributeKey = (typeof characterAttributeKeys)[number];
+
+export const characterAttributeLabels: Record<CharacterAttributeKey, string> = {
+  strength: "Fuerza",
+  constitution: "Constitución",
+  size: "Tamaño",
+  dexterity: "Destreza",
+  appearance: "Apariencia",
+  intelligence: "Inteligencia",
+  power: "Poder",
+  education: "Educación",
+  luck: "Suerte",
+};
+
+export interface DiceRoll {
+  dice: number[];
+  modifier: number;
+  total: number;
+}
+
+export interface CharacterAttribute {
+  rolls: DiceRoll[];
+  selectedRoll: number;
+  roll: number;
+  baseValue: number;
+  ageAdjustment: number;
+  value: number;
+  half: number;
+  fifth: number;
+}
+
+export interface EducationAgeCheck {
+  roll: number;
+  increase: number;
+}
+
+export interface CharacterSheet {
+  age: number;
+  attributes: Record<CharacterAttributeKey, CharacterAttribute>;
+  ageAdjustments: {
+    physicalDeduction: number;
+    appliedTo: CharacterAttributeKey | null;
+    appearanceDeduction: number;
+    educationDeduction: number;
+    movementDeduction: number;
+    educationChecks: EducationAgeCheck[];
+  };
+  derived: {
+    hitPoints: { current: number; maximum: number };
+    sanity: { current: number; maximum: number };
+    magicPoints: { current: number; maximum: number };
+    luck: { current: number; maximum: number };
+    dodge: { value: number; half: number; fifth: number };
+    movement: {
+      base: number;
+      strengthBonus: number;
+      ageDeduction: number;
+      value: number;
+      maximum: number;
+    };
+    damageBonus: string;
+    build: number;
+  };
+}
+
+type RollDie = (sides: number) => number;
+
+function secureRollDie(sides: number): number {
+  const range = 0x1_0000_0000;
+  const limit = range - (range % sides);
+  const sample = new Uint32Array(1);
+
+  do {
+    crypto.getRandomValues(sample);
+  } while (sample[0] >= limit);
+
+  return (sample[0] % sides) + 1;
+}
+
+function rollDice(count: number, sides: number, modifier: number, rollDie: RollDie): DiceRoll {
+  const dice = Array.from({ length: count }, () => rollDie(sides));
+  return {
+    dice,
+    modifier,
+    total: dice.reduce((sum, die) => sum + die, modifier),
+  };
+}
+
+function attributeFromRolls(
+  rolls: DiceRoll[],
+  selectedRoll: number,
+  ageAdjustment = 0,
+): CharacterAttribute {
+  const roll = rolls[selectedRoll].total;
+  const baseValue = roll * 5;
+  const value = Math.max(1, Math.min(99, baseValue + ageAdjustment));
+
+  return {
+    rolls,
+    selectedRoll,
+    roll,
+    baseValue,
+    ageAdjustment,
+    value,
+    half: Math.floor(value / 2),
+    fifth: Math.floor(value / 5),
+  };
+}
+
+function getAgeEffects(age: number) {
+  if (age < 20) {
+    return {
+      physicalDeduction: 5,
+      appearanceDeduction: 0,
+      educationDeduction: 5,
+      movementDeduction: 0,
+      educationCheckCount: 0,
+      rollLuckTwice: true,
+    };
+  }
+
+  if (age < 40) {
+    return {
+      physicalDeduction: 0,
+      appearanceDeduction: 0,
+      educationDeduction: 0,
+      movementDeduction: 0,
+      educationCheckCount: 1,
+      rollLuckTwice: false,
+    };
+  }
+
+  const decade = Math.floor(age / 10);
+  return {
+    physicalDeduction:
+      age >= 90 ? 100 : age >= 80 ? 80 : age >= 70 ? 40 : age >= 60 ? 20 : age >= 50 ? 10 : 5,
+    appearanceDeduction:
+      age >= 90 ? 30 : age >= 80 ? 25 : age >= 70 ? 20 : age >= 60 ? 15 : age >= 50 ? 10 : 5,
+    educationDeduction: 0,
+    movementDeduction: Math.min(decade - 3, 5),
+    educationCheckCount: age < 50 ? 2 : age < 60 ? 3 : 4,
+    rollLuckTwice: false,
+  };
+}
+
+function getDamageBonus(strengthAndSize: number): { damageBonus: string; build: number } {
+  if (strengthAndSize <= 64) return { damageBonus: "-2", build: -2 };
+  if (strengthAndSize <= 84) return { damageBonus: "-1", build: -1 };
+  if (strengthAndSize <= 124) return { damageBonus: "0", build: 0 };
+  if (strengthAndSize <= 164) return { damageBonus: "+1d4", build: 1 };
+  if (strengthAndSize <= 204) return { damageBonus: "+1d6", build: 2 };
+
+  const diceCount = Math.ceil((strengthAndSize - 124) / 80);
+  return { damageBonus: `+${diceCount}d6`, build: diceCount + 1 };
+}
+
+export function generateCharacterSheet(age: number, rollDie: RollDie = secureRollDie): CharacterSheet {
+  if (!Number.isInteger(age) || age < 15 || age > 90) {
+    throw new RangeError("La edad debe estar entre 15 y 90 años.");
+  }
+
+  const effects = getAgeEffects(age);
+  const rolls = {
+    strength: [rollDice(3, 6, 0, rollDie)],
+    constitution: [rollDice(3, 6, 0, rollDie)],
+    size: [rollDice(2, 6, 6, rollDie)],
+    dexterity: [rollDice(3, 6, 0, rollDie)],
+    appearance: [rollDice(3, 6, 0, rollDie)],
+    intelligence: [rollDice(2, 6, 6, rollDie)],
+    power: [rollDice(3, 6, 0, rollDie)],
+    education: [rollDice(2, 6, 6, rollDie)],
+    luck: effects.rollLuckTwice
+      ? [rollDice(3, 6, 0, rollDie), rollDice(3, 6, 0, rollDie)]
+      : [rollDice(3, 6, 0, rollDie)],
+  };
+
+  const luckRollIndex = effects.rollLuckTwice && rolls.luck[1].total > rolls.luck[0].total ? 1 : 0;
+  const attributes: Record<CharacterAttributeKey, CharacterAttribute> = {
+    strength: attributeFromRolls(rolls.strength, 0, -effects.physicalDeduction),
+    constitution: attributeFromRolls(rolls.constitution, 0),
+    size: attributeFromRolls(rolls.size, 0),
+    dexterity: attributeFromRolls(rolls.dexterity, 0),
+    appearance: attributeFromRolls(rolls.appearance, 0, -effects.appearanceDeduction),
+    intelligence: attributeFromRolls(rolls.intelligence, 0),
+    power: attributeFromRolls(rolls.power, 0),
+    education: attributeFromRolls(rolls.education, 0, -effects.educationDeduction),
+    luck: attributeFromRolls(rolls.luck, luckRollIndex),
+  };
+
+  const educationChecks: EducationAgeCheck[] = [];
+  for (let index = 0; index < effects.educationCheckCount; index += 1) {
+    const checkRoll = rollDie(100);
+    const increase =
+      checkRoll > attributes.education.value
+        ? Math.min(rollDie(10), 99 - attributes.education.value)
+        : 0;
+    educationChecks.push({ roll: checkRoll, increase });
+    if (increase > 0) {
+      const currentEducation = attributes.education;
+      attributes.education = attributeFromRolls(
+        currentEducation.rolls,
+        currentEducation.selectedRoll,
+        currentEducation.ageAdjustment + increase,
+      );
+    }
+  }
+
+  const { strength, constitution, size, dexterity, power, education, luck } = attributes;
+  const hitPoints = Math.floor((constitution.value + size.value) / 10);
+  const magicPoints = Math.floor(power.value / 5);
+  const movementBase = 8;
+  const strengthBonus = Math.sign(strength.value - constitution.value);
+  const movement = Math.max(1, movementBase + strengthBonus - effects.movementDeduction);
+  const damage = getDamageBonus(strength.value + size.value);
+
+  return {
+    age,
+    attributes,
+    ageAdjustments: {
+      physicalDeduction: effects.physicalDeduction,
+      appliedTo: effects.physicalDeduction > 0 ? "strength" : null,
+      appearanceDeduction: effects.appearanceDeduction,
+      educationDeduction: effects.educationDeduction,
+      movementDeduction: effects.movementDeduction,
+      educationChecks,
+    },
+    derived: {
+      hitPoints: { current: hitPoints, maximum: hitPoints },
+      sanity: { current: power.value, maximum: power.value },
+      magicPoints: { current: magicPoints, maximum: magicPoints },
+      luck: { current: luck.value, maximum: luck.value },
+      dodge: {
+        value: Math.floor(dexterity.value / 2),
+        half: Math.floor(dexterity.value / 4),
+        fifth: Math.floor(dexterity.value / 10),
+      },
+      movement: {
+        base: movementBase,
+        strengthBonus,
+        ageDeduction: effects.movementDeduction,
+        value: movement,
+        maximum: movement * 5,
+      },
+      ...damage,
+    },
+  };
+}
