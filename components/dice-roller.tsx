@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Hexagon } from "lucide-react";
-import { secureRollDie } from "@/lib/character-sheet";
+import { secureRollDie, type DiceRoll } from "@/lib/character-sheet";
 import styles from "./dice-roller.module.css";
 
 export interface DiceRollOption {
@@ -11,6 +11,12 @@ export interface DiceRollOption {
   count: number;
   sides: number;
   once?: boolean;
+  description?: string;
+  modifier?: number;
+  multiplier?: number;
+  rolls?: number;
+  chooseHighest?: boolean;
+  onRoll?: (rolls: DiceRoll[]) => void;
 }
 
 type DiceSize = "sm" | "md" | "lg";
@@ -57,8 +63,14 @@ export function DiceRoller({
 
 export function DieRollButton({
   count,
+  chooseHighest = false,
+  description,
   label,
+  modifier = 0,
+  multiplier = 1,
+  onRoll,
   once = false,
+  rolls = 1,
   sides,
   size = "sm",
 }: DiceRollOption & { size?: DiceSize }) {
@@ -70,18 +82,31 @@ export function DieRollButton({
   function roll() {
     if (locked) return;
 
-    const result = Array.from({ length: count }, () => secureRollDie(sides)).reduce(
-      (sum, rollValue) => sum + rollValue,
-      0,
-    );
+    const results = Array.from({ length: rolls }, () => {
+      const dice = Array.from({ length: count }, () => secureRollDie(sides));
+      return {
+        dice,
+        modifier,
+        total: dice.reduce((sum, rollValue) => sum + rollValue, modifier),
+      };
+    });
+    const selectedRoll = chooseHighest
+      ? results.reduce((highest, current) => (current.total > highest.total ? current : highest))
+      : results[0];
+    const result = selectedRoll.total * multiplier;
+
     setValue(result);
     setRollCount((current) => current + 1);
+    onRoll?.(results);
     if (once) setLocked(true);
   }
 
   return (
     <div className={`flex items-center gap-1.5 ${classes.label}`}>
-      <span className="font-mono font-semibold">{label}</span>
+      <div className={description ? "grid gap-0.5" : ""}>
+        <span className="font-mono font-semibold">{label}</span>
+        {description && <span className="text-[0.65rem] text-muted-foreground">{description}</span>}
+      </div>
       <button
         aria-label={locked ? `${label}: ${value}, dado bloqueado` : `Tirar ${label}`}
         className={`relative grid ${classes.button} ${styles.rollButton} shrink-0 place-items-center rounded-full text-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 disabled:cursor-not-allowed disabled:opacity-70`}

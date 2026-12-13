@@ -7,9 +7,18 @@ import { Eye, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormField, inputClassName, PageFrame } from "@/components/app-header";
+import {
+  CharacterAttributeDice,
+  hasAllCharacterAttributeRolls,
+} from "@/components/character-attribute-dice";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import { emptyCharacterProfile } from "@/lib/character-profile";
 import { encodeCharacterPhoto } from "@/lib/image-upload";
+import type {
+  CharacterAttributeKey,
+  CharacterAttributeRolls,
+  DiceRoll,
+} from "@/lib/character-sheet";
 import type { Character, CharacterProfile, GameDetails, GamePlayer } from "@/lib/types";
 import { CharacterProfileFields } from "@/components/character-profile-fields";
 
@@ -35,16 +44,25 @@ export function GameJoin() {
     photoUrl: "",
     ...emptyCharacterProfile,
   });
+  const [attributeRolls, setAttributeRolls] = useState<
+    Partial<Record<CharacterAttributeKey, DiceRoll[]>>
+  >({});
   const [masterName, setMasterName] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [photoLoading, setPhotoLoading] = useState(false);
+  const allDiceRolled = hasAllCharacterAttributeRolls(attributeRolls);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaving(true);
     setError("");
 
+    if (role === "player" && createCharacter && !allDiceRolled) {
+      setError("Tira los dados de todas las características antes de crear el personaje.");
+      return;
+    }
+
+    setSaving(true);
     try {
       let joinedCharacterId = characterId;
       let playerName = role === "master" ? masterName.trim() : "";
@@ -52,7 +70,7 @@ export function GameJoin() {
       if (role === "player" && createCharacter) {
         const { character } = await requestJson<{ character: Character }>("/api/characters", {
           method: "POST",
-          body: JSON.stringify(newCharacter),
+          body: JSON.stringify({ ...newCharacter, rolls: attributeRolls }),
         });
         joinedCharacterId = character.id;
         playerName = character.playerName;
@@ -103,6 +121,21 @@ export function GameJoin() {
     setNewCharacter((current) => ({ ...current, [field]: text }));
   }
 
+  function updateNewCharacterAge(age: number) {
+    if ((newCharacter.age < 20) !== (age < 20)) {
+      setAttributeRolls((current) => {
+        const next = { ...current };
+        delete next.luck;
+        return next;
+      });
+    }
+    setNewCharacter((current) => ({ ...current, age }));
+  }
+
+  function recordAttributeRoll(key: CharacterAttributeKey, rolls: DiceRoll[]) {
+    setAttributeRolls((current) => ({ ...current, [key]: rolls }));
+  }
+
   useEffect(() => {
     Promise.all([
       requestJson<GameDetails>(`/api/games/${gameId}`),
@@ -138,7 +171,11 @@ export function GameJoin() {
                     ? "border-emerald-200/50 bg-emerald-200/[0.08]"
                     : "border-white/10 bg-white/[0.02] hover:border-white/20"
                 }`}
-                onClick={() => setRole("master")}
+                onClick={() => {
+                  setRole("master");
+                  setCreateCharacter(false);
+                  setAttributeRolls({});
+                }}
                 type="button"
               >
                 <Eye aria-hidden="true" className="size-5 text-emerald-200" />
@@ -154,7 +191,11 @@ export function GameJoin() {
                   ? "border-emerald-200/50 bg-emerald-200/[0.08]"
                   : "border-white/10 bg-white/[0.02] hover:border-white/20"
               }`}
-              onClick={() => setRole("player")}
+              onClick={() => {
+                setRole("player");
+                setCreateCharacter(false);
+                setAttributeRolls({});
+              }}
               type="button"
             >
               <UserRound aria-hidden="true" className="size-5 text-emerald-200" />
@@ -197,7 +238,10 @@ export function GameJoin() {
               )}
               <button
                 className="justify-self-start text-sm text-emerald-200 hover:text-emerald-100"
-                onClick={() => setCreateCharacter((current) => !current)}
+                onClick={() => {
+                  if (createCharacter) setAttributeRolls({});
+                  setCreateCharacter(!createCharacter);
+                }}
                 type="button"
               >
                 {createCharacter ? "← Elegir personaje existente" : "+ Crear personaje nuevo"}
@@ -237,7 +281,7 @@ export function GameJoin() {
                       max={90}
                       min={15}
                       onChange={(event) =>
-                        setNewCharacter((current) => ({ ...current, age: Number(event.target.value) }))
+                        updateNewCharacterAge(Number(event.target.value))
                       }
                       required
                       type="number"
@@ -282,6 +326,10 @@ export function GameJoin() {
                     onChange={updateNewCharacterProfile}
                     value={newCharacter}
                   />
+                  <CharacterAttributeDice
+                    age={newCharacter.age}
+                    onRoll={recordAttributeRoll}
+                  />
                 </div>
               )}
               {!createCharacter && characters.length === 0 && (
@@ -299,10 +347,21 @@ export function GameJoin() {
           <div className="flex flex-wrap gap-3">
             <Button
               className="rounded-full bg-emerald-200 px-5 text-zinc-950 hover:bg-emerald-100"
-              disabled={saving || photoLoading || (role === "master" && masterAlreadyJoined)}
+              disabled={
+                saving ||
+                photoLoading ||
+                (role === "master" && masterAlreadyJoined) ||
+                (role === "player" && createCharacter && !allDiceRolled)
+              }
               type="submit"
             >
-              {saving ? "Entrando…" : role === "master" ? "Entrar como master" : "Unirme como jugador"}
+              {saving
+                ? "Entrando…"
+                : role === "master"
+                  ? "Entrar como master"
+                  : createCharacter && !allDiceRolled
+                    ? "Tira todos los dados"
+                    : "Unirme como jugador"}
             </Button>
             <Button className="rounded-full" render={<Link href="/" />} variant="outline">
               Volver al inicio

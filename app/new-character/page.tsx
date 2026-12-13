@@ -5,8 +5,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FormField, inputClassName, PageFrame } from "@/components/app-header";
+import {
+  CharacterAttributeDice,
+  hasAllCharacterAttributeRolls,
+} from "@/components/character-attribute-dice";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import { emptyCharacterProfile } from "@/lib/character-profile";
+import {
+  type CharacterAttributeKey,
+  type CharacterAttributeRolls,
+  type DiceRoll,
+} from "@/lib/character-sheet";
 import { encodeCharacterPhoto } from "@/lib/image-upload";
 import type { Character, CharacterProfile } from "@/lib/types";
 import { CharacterProfileFields } from "@/components/character-profile-fields";
@@ -17,13 +26,32 @@ export default function NewCharacterPage() {
   const [playerName, setPlayerName] = useState("");
   const [age, setAge] = useState(23);
   const [profile, setProfile] = useState<CharacterProfile>(emptyCharacterProfile);
+  const [attributeRolls, setAttributeRolls] = useState<
+    Partial<Record<CharacterAttributeKey, DiceRoll[]>>
+  >({});
   const [photoUrl, setPhotoUrl] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [photoLoading, setPhotoLoading] = useState(false);
+  const allDiceRolled = hasAllCharacterAttributeRolls(attributeRolls);
 
   function updateProfile(field: keyof CharacterProfile, text: string) {
     setProfile((current) => ({ ...current, [field]: text }));
+  }
+
+  function updateAge(value: number) {
+    if ((age < 20) !== (value < 20)) {
+      setAttributeRolls((current) => {
+        const next = { ...current };
+        delete next.luck;
+        return next;
+      });
+    }
+    setAge(value);
+  }
+
+  function recordAttributeRoll(key: CharacterAttributeKey, rolls: DiceRoll[]) {
+    setAttributeRolls((current) => ({ ...current, [key]: rolls }));
   }
 
   async function selectPhoto(file: File | undefined) {
@@ -43,11 +71,24 @@ export default function NewCharacterPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+
+    if (!allDiceRolled) {
+      setError("Tira los dados de todas las características antes de crear el personaje.");
+      return;
+    }
+
     setSaving(true);
     try {
       const { character } = await requestJson<{ character: Character }>("/api/characters", {
         method: "POST",
-        body: JSON.stringify({ name, playerName, age, photoUrl, ...profile }),
+        body: JSON.stringify({
+          name,
+          playerName,
+          age,
+          photoUrl,
+          ...profile,
+          rolls: attributeRolls,
+        }),
       });
       router.push(`/characters/${character.id}`);
     } catch (cause) {
@@ -58,11 +99,11 @@ export default function NewCharacterPage() {
 
   return (
     <PageFrame
-      description="Añade un investigador. Sus características y cálculos se generarán automáticamente al guardar."
+      description="Añade un investigador y tira sus dados de características antes de guardarlo."
       eyebrow="Sociedad de investigadores"
       title="Crear personaje"
     >
-      <form className="grid max-w-xl gap-5" onSubmit={submit}>
+      <form className="grid max-w-3xl gap-5" onSubmit={submit}>
         <FormField label="Nombre del personaje">
           <input
             className={inputClassName}
@@ -78,7 +119,7 @@ export default function NewCharacterPage() {
             className={inputClassName}
             max={90}
             min={15}
-            onChange={(event) => setAge(Number(event.target.value))}
+            onChange={(event) => updateAge(Number(event.target.value))}
             required
             type="number"
             value={age}
@@ -118,14 +159,21 @@ export default function NewCharacterPage() {
           )}
         </FormField>
         <CharacterProfileFields onChange={updateProfile} value={profile} />
+        <CharacterAttributeDice age={age} onRoll={recordAttributeRoll} />
         {error && <p className="text-sm text-red-300">{error}</p>}
         <div className="flex gap-3">
           <Button
             className="rounded-full bg-emerald-200 px-5 text-zinc-950 hover:bg-emerald-100"
-            disabled={saving || photoLoading}
+            disabled={saving || photoLoading || !allDiceRolled}
             type="submit"
           >
-            {photoLoading ? "Preparando foto…" : saving ? "Guardando…" : "Guardar personaje"}
+            {photoLoading
+              ? "Preparando foto…"
+              : saving
+                ? "Guardando…"
+                : allDiceRolled
+                  ? "Guardar personaje"
+                  : "Tira todos los dados"}
           </Button>
           <Button className="rounded-full" render={<Link href="/characters" />} variant="outline">
             Cancelar

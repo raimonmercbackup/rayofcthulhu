@@ -4,6 +4,29 @@ const textField = (label: string, maximum = 120) =>
   z.string().trim().min(1, `${label} es obligatorio.`).max(maximum);
 const optionalTextField = (maximum = 2000) => z.string().trim().max(maximum).default("");
 
+const characterDiceRollSchema = z
+  .object({
+    dice: z.array(z.number().int().min(1).max(6)).min(1).max(3),
+    modifier: z.number().int().min(0).max(6),
+    total: z.number().int().min(1).max(24),
+  })
+  .strict()
+  .refine((roll) => roll.total === roll.dice.reduce((sum, value) => sum + value, roll.modifier));
+
+const characterRollsSchema = z
+  .object({
+    strength: z.array(characterDiceRollSchema).min(1).max(2),
+    constitution: z.array(characterDiceRollSchema).min(1).max(2),
+    size: z.array(characterDiceRollSchema).min(1).max(2),
+    dexterity: z.array(characterDiceRollSchema).min(1).max(2),
+    appearance: z.array(characterDiceRollSchema).min(1).max(2),
+    intelligence: z.array(characterDiceRollSchema).min(1).max(2),
+    power: z.array(characterDiceRollSchema).min(1).max(2),
+    education: z.array(characterDiceRollSchema).min(1).max(2),
+    luck: z.array(characterDiceRollSchema).min(1).max(2),
+  })
+  .strict();
+
 export const campaignSchema = z.object({
   name: textField("El nombre de la campaña", 100),
   description: z.string().trim().max(2000).default(""),
@@ -50,6 +73,7 @@ export const characterSchema = z.object({
   treasuredPossessions: optionalTextField(),
   arcaneItems: optionalTextField(),
   strangeEncounters: optionalTextField(),
+  rolls: characterRollsSchema,
   photoUrl: z
     .union([
       z.literal(""),
@@ -60,6 +84,41 @@ export const characterSchema = z.object({
         .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/),
     ])
     .default(""),
+}).superRefine((character, context) => {
+  const rollRules = {
+    strength: { count: 3, modifier: 0 },
+    constitution: { count: 3, modifier: 0 },
+    size: { count: 2, modifier: 6 },
+    dexterity: { count: 3, modifier: 0 },
+    appearance: { count: 3, modifier: 0 },
+    intelligence: { count: 2, modifier: 6 },
+    power: { count: 3, modifier: 0 },
+    education: { count: 2, modifier: 6 },
+    luck: { count: 3, modifier: 0 },
+  } as const;
+  const attributeKeys = Object.keys(rollRules) as (keyof typeof rollRules)[];
+
+  for (const key of attributeKeys) {
+    const expectedCount = key === "luck" && character.age < 20 ? 2 : 1;
+    if (character.rolls[key].length !== expectedCount) {
+      context.addIssue({
+        code: "custom",
+        message: `${key} requiere ${expectedCount} tirada(s) para esta edad.`,
+        path: ["rolls", key],
+      });
+    }
+
+    character.rolls[key].forEach((roll, index) => {
+      const rule = rollRules[key];
+      if (roll.dice.length !== rule.count || roll.modifier !== rule.modifier) {
+        context.addIssue({
+          code: "custom",
+          message: `La tirada de ${key} no coincide con sus dados.`,
+          path: ["rolls", key, index],
+        });
+      }
+    });
+  }
 });
 
 const characterAttributeUpdateSchema = z

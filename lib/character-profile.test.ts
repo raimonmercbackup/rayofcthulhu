@@ -6,12 +6,30 @@ import {
   playerCharacterUpdateSchema,
 } from "./validation.ts";
 
+function validCharacterRolls(age = 23) {
+  const normalRoll = { dice: [1, 2, 3], modifier: 0, total: 6 };
+  const modifiedRoll = { dice: [1, 2], modifier: 6, total: 9 };
+
+  return {
+    strength: [normalRoll],
+    constitution: [normalRoll],
+    size: [modifiedRoll],
+    dexterity: [normalRoll],
+    appearance: [normalRoll],
+    intelligence: [modifiedRoll],
+    power: [normalRoll],
+    education: [modifiedRoll],
+    luck: age < 20 ? [normalRoll, normalRoll] : [normalRoll],
+  };
+}
+
 test("keeps new profile fields optional and trims entered text", () => {
   const character = characterSchema.parse({
     name: "Ada",
     playerName: "Player",
     birthPlace: "  Arkham  ",
     personalDescription: "  Investigator  ",
+    rolls: validCharacterRolls(),
   });
 
   assert.equal(character.birthPlace, "Arkham");
@@ -28,7 +46,35 @@ test("rejects profile text beyond its validation limit", () => {
       name: "Ada",
       playerName: "Player",
       personalDescription: "x".repeat(2001),
+      rolls: validCharacterRolls(),
     }),
+  );
+});
+
+test("validates manual characteristic dice and the teen Luck reroll count", () => {
+  const input = {
+    name: "Ada",
+    playerName: "Player",
+    age: 18,
+    rolls: validCharacterRolls(18),
+  };
+  assert.equal(characterSchema.safeParse(input).success, true);
+  assert.equal(
+    characterSchema.safeParse({
+      ...input,
+      rolls: { ...input.rolls, luck: [input.rolls.luck[0]] },
+    }).success,
+    false,
+  );
+  assert.equal(
+    characterSchema.safeParse({
+      ...input,
+      rolls: {
+        ...input.rolls,
+        strength: [{ dice: [1, 2], modifier: 0, total: 3 }],
+      },
+    }).success,
+    false,
   );
 });
 

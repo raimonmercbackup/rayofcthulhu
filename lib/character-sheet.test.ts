@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { generateCharacterSheet, updateCharacterSheet } from "./character-sheet.ts";
+import {
+  generateCharacterSheet,
+  generateCharacterSheetFromRolls,
+  updateCharacterSheet,
+  type CharacterAttributeRolls,
+} from "./character-sheet.ts";
 
 function queuedRoller(values: number[]) {
   const queue = [...values];
@@ -65,6 +70,47 @@ test("applies age deductions, movement penalties, and teen Luck rolls", () => {
   assert.equal(older.attributes.appearance.value, older.attributes.appearance.baseValue - 10);
   assert.equal(older.derived.movement.ageDeduction, 2);
   assert.equal(older.ageAdjustments.educationChecks.length, 3);
+});
+
+test("builds a sheet from manually supplied characteristic rolls", () => {
+  const rolls: CharacterAttributeRolls = {
+    strength: [{ dice: [2, 3, 4], modifier: 0, total: 9 }],
+    constitution: [{ dice: [2, 3, 4], modifier: 0, total: 9 }],
+    size: [{ dice: [1, 2], modifier: 6, total: 9 }],
+    dexterity: [{ dice: [2, 3, 4], modifier: 0, total: 9 }],
+    appearance: [{ dice: [2, 3, 4], modifier: 0, total: 9 }],
+    intelligence: [{ dice: [1, 2], modifier: 6, total: 9 }],
+    power: [{ dice: [2, 3, 4], modifier: 0, total: 9 }],
+    education: [{ dice: [1, 2], modifier: 6, total: 9 }],
+    luck: [
+      { dice: [1, 1, 1], modifier: 0, total: 3 },
+      { dice: [4, 5, 6], modifier: 0, total: 15 },
+    ],
+  };
+  const sheet = generateCharacterSheetFromRolls(18, rolls);
+
+  assert.equal(sheet.attributes.strength.value, 40);
+  assert.equal(sheet.attributes.size.value, 45);
+  assert.equal(sheet.attributes.education.value, 40);
+  assert.equal(sheet.attributes.luck.selectedRoll, 1);
+  assert.equal(sheet.attributes.luck.value, 75);
+  assert.deepEqual(sheet.attributes.strength.rolls, rolls.strength);
+});
+
+test("rejects manual characteristic rolls with invalid dice or modifiers", () => {
+  const rolls: CharacterAttributeRolls = {
+    strength: [{ dice: [1, 2, 7], modifier: 0, total: 10 }],
+    constitution: [{ dice: [1, 2, 3], modifier: 0, total: 6 }],
+    size: [{ dice: [1, 2], modifier: 6, total: 9 }],
+    dexterity: [{ dice: [1, 2, 3], modifier: 0, total: 6 }],
+    appearance: [{ dice: [1, 2, 3], modifier: 0, total: 6 }],
+    intelligence: [{ dice: [1, 2], modifier: 6, total: 9 }],
+    power: [{ dice: [1, 2, 3], modifier: 0, total: 6 }],
+    education: [{ dice: [1, 2], modifier: 6, total: 9 }],
+    luck: [{ dice: [1, 2, 3], modifier: 0, total: 6 }],
+  };
+
+  assert.throws(() => generateCharacterSheetFromRolls(23, rolls), RangeError);
 });
 
 test("rejects ages outside standard character creation limits", () => {

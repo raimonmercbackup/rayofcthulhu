@@ -76,6 +76,7 @@ export interface CharacterSheet {
 }
 
 export type CharacterCurrentKey = "hitPoints" | "sanity" | "magicPoints" | "luck";
+export type CharacterAttributeRolls = Record<CharacterAttributeKey, DiceRoll[]>;
 
 export interface CharacterSheetUpdates {
   attributes?: Partial<Record<CharacterAttributeKey, number>>;
@@ -291,26 +292,48 @@ export function updateCharacterSheet(
   };
 }
 
-export function generateCharacterSheet(age: number, rollDie: RollDie = secureRollDie): CharacterSheet {
-  if (!Number.isInteger(age) || age < 15 || age > 90) {
-    throw new RangeError("La edad debe estar entre 15 y 90 años.");
-  }
+const attributeRollRules: Record<CharacterAttributeKey, { count: number; modifier: number }> = {
+  strength: { count: 3, modifier: 0 },
+  constitution: { count: 3, modifier: 0 },
+  size: { count: 2, modifier: 6 },
+  dexterity: { count: 3, modifier: 0 },
+  appearance: { count: 3, modifier: 0 },
+  intelligence: { count: 2, modifier: 6 },
+  power: { count: 3, modifier: 0 },
+  education: { count: 2, modifier: 6 },
+  luck: { count: 3, modifier: 0 },
+};
 
+function validateAttributeRolls(age: number, rolls: CharacterAttributeRolls) {
   const effects = getAgeEffects(age);
-  const rolls = {
-    strength: [rollDice(3, 6, 0, rollDie)],
-    constitution: [rollDice(3, 6, 0, rollDie)],
-    size: [rollDice(2, 6, 6, rollDie)],
-    dexterity: [rollDice(3, 6, 0, rollDie)],
-    appearance: [rollDice(3, 6, 0, rollDie)],
-    intelligence: [rollDice(2, 6, 6, rollDie)],
-    power: [rollDice(3, 6, 0, rollDie)],
-    education: [rollDice(2, 6, 6, rollDie)],
-    luck: effects.rollLuckTwice
-      ? [rollDice(3, 6, 0, rollDie), rollDice(3, 6, 0, rollDie)]
-      : [rollDice(3, 6, 0, rollDie)],
-  };
 
+  for (const key of characterAttributeKeys) {
+    const attributeRolls = rolls[key];
+    const rule = attributeRollRules[key];
+    const expectedRolls = key === "luck" && effects.rollLuckTwice ? 2 : 1;
+    if (!Array.isArray(attributeRolls) || attributeRolls.length !== expectedRolls) {
+      throw new RangeError(`${characterAttributeLabels[key]} requiere ${expectedRolls} tirada(s).`);
+    }
+
+    for (const roll of attributeRolls) {
+      if (
+        roll.dice.length !== rule.count ||
+        roll.dice.some((value) => !Number.isInteger(value) || value < 1 || value > 6) ||
+        roll.modifier !== rule.modifier ||
+        roll.total !== roll.dice.reduce((sum, value) => sum + value, roll.modifier)
+      ) {
+        throw new RangeError(`La tirada de ${characterAttributeLabels[key]} no es válida.`);
+      }
+    }
+  }
+}
+
+function createCharacterSheet(
+  age: number,
+  rolls: CharacterAttributeRolls,
+  rollDie: RollDie,
+): CharacterSheet {
+  const effects = getAgeEffects(age);
   const luckRollIndex = effects.rollLuckTwice && rolls.luck[1].total > rolls.luck[0].total ? 1 : 0;
   const attributes: Record<CharacterAttributeKey, CharacterAttribute> = {
     strength: attributeFromRolls(rolls.strength, 0, -effects.physicalDeduction),
@@ -355,4 +378,39 @@ export function generateCharacterSheet(age: number, rollDie: RollDie = secureRol
     },
     derived: calculateDerivedValues(attributes, effects.movementDeduction, 8),
   };
+}
+
+function validateAge(age: number) {
+  if (!Number.isInteger(age) || age < 15 || age > 90) {
+    throw new RangeError("La edad debe estar entre 15 y 90 años.");
+  }
+}
+
+export function generateCharacterSheetFromRolls(
+  age: number,
+  rolls: CharacterAttributeRolls,
+  rollDie: RollDie = secureRollDie,
+): CharacterSheet {
+  validateAge(age);
+  validateAttributeRolls(age, rolls);
+  return createCharacterSheet(age, rolls, rollDie);
+}
+
+export function generateCharacterSheet(age: number, rollDie: RollDie = secureRollDie): CharacterSheet {
+  validateAge(age);
+  const effects = getAgeEffects(age);
+  const rolls = {
+    strength: [rollDice(3, 6, 0, rollDie)],
+    constitution: [rollDice(3, 6, 0, rollDie)],
+    size: [rollDice(2, 6, 6, rollDie)],
+    dexterity: [rollDice(3, 6, 0, rollDie)],
+    appearance: [rollDice(3, 6, 0, rollDie)],
+    intelligence: [rollDice(2, 6, 6, rollDie)],
+    power: [rollDice(3, 6, 0, rollDie)],
+    education: [rollDice(2, 6, 6, rollDie)],
+    luck: effects.rollLuckTwice
+      ? [rollDice(3, 6, 0, rollDie), rollDice(3, 6, 0, rollDie)]
+      : [rollDice(3, 6, 0, rollDie)],
+  };
+  return createCharacterSheet(age, rolls, rollDie);
 }

@@ -2,7 +2,7 @@ import { desc } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { characters } from "@/db/schema";
-import { generateCharacterSheet } from "@/lib/character-sheet";
+import { generateCharacterSheetFromRolls } from "@/lib/character-sheet";
 import {
   characterSchema,
   invalidJsonResponse,
@@ -32,13 +32,13 @@ export async function POST(request: Request) {
     );
   }
 
-  const { age, ...characterData } = result.data;
+  const { age, rolls, ...characterData } = result.data;
   const [character] = await db
     .insert(characters)
     .values({
       ...characterData,
       photoUrl: characterData.photoUrl || null,
-      sheet: generateCharacterSheet(age),
+      sheet: generateCharacterSheetFromRolls(age, rolls),
       id: crypto.randomUUID(),
     })
     .returning();
