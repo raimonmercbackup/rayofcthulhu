@@ -22,8 +22,9 @@ npm run dev
 ## Datos de juego
 
 El modelo incluye campañas, capítulos, partidas, personajes y sus participantes.
-La fecha de juego se asigna automáticamente al crear la partida; el master puede
-iniciarla desde su vista. El ID se puede copiar desde las vistas de master y jugador.
+La fecha de juego se asigna automáticamente al crear la partida. El master puede
+retirar jugadores antes de iniciarla, consultar sus fichas durante la partida y
+marcarla como finalizada. El ID y el enlace para unirse están disponibles en su vista.
 Los retratos se redimensionan y se guardan en D1 como imágenes comprimidas.
 Para conectar una base D1:
 

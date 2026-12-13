@@ -30,6 +30,7 @@ export interface Game {
   chapterId: string | null;
   playedAt: string;
   startedAt: string | null;
+  finishedAt: string | null;
   createdAt: string;
 }
 

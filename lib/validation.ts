@@ -49,6 +49,10 @@ export const joinGameSchema = z.object({
   characterId: z.string().uuid().optional(),
 });
 
+export const gameActionSchema = z.object({
+  action: z.enum(["start", "finish"]),
+});
+
 export function invalidJsonResponse() {
   return Response.json({ error: "El cuerpo debe ser JSON válido." }, { status: 400 });
 }

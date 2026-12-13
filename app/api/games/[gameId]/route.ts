@@ -1,8 +1,12 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { campaigns, chapters, characters, gamePlayers, games } from "@/db/schema";
-import { invalidJsonResponse, joinGameSchema } from "@/lib/validation";
+import {
+  gameActionSchema,
+  invalidJsonResponse,
+  joinGameSchema,
+} from "@/lib/validation";
 
 export async function GET(
   _request: Request,
@@ -43,27 +47,86 @@ export async function GET(
 }
 
 export async function PATCH(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ gameId: string }> },
 ) {
   const { gameId } = await params;
-  const [startedGame] = await db
-    .update(games)
-    .set({ startedAt: new Date() })
-    .where(and(eq(games.id, gameId), isNull(games.startedAt)))
-    .returning();
+  let payload: unknown;
 
-  if (startedGame) {
-    return NextResponse.json({ game: startedGame });
+  try {
+    payload = await request.json();
+  } catch {
+    return invalidJsonResponse();
+  }
+
+  const result = gameActionSchema.safeParse(payload);
+  if (!result.success) {
+    return NextResponse.json(
+      { error: "La acción de la partida no es válida.", issues: result.error.issues },
+      { status: 400 },
+    );
   }
 
   const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
-
   if (!game) {
     return NextResponse.json({ error: "No se encontró la partida." }, { status: 404 });
   }
 
-  return NextResponse.json({ game });
+  if (result.data.action === "start") {
+    if (game.finishedAt) {
+      return NextResponse.json(
+        { error: "La partida ya ha finalizado." },
+        { status: 409 },
+      );
+    }
+
+    const [startedGame] = await db
+      .update(games)
+      .set({ startedAt: new Date() })
+      .where(and(eq(games.id, gameId), isNull(games.startedAt), isNull(games.finishedAt)))
+      .returning();
+
+    if (startedGame) {
+      return NextResponse.json({ game: startedGame });
+    }
+  } else {
+    if (!game.startedAt) {
+      return NextResponse.json(
+        { error: "No se puede finalizar una partida que aún no ha comenzado." },
+        { status: 409 },
+      );
+    }
+
+    if (game.finishedAt) {
+      return NextResponse.json({ game });
+    }
+
+    const [finishedGame] = await db
+      .update(games)
+      .set({ finishedAt: new Date() })
+      .where(and(eq(games.id, gameId), isNull(games.finishedAt), isNotNull(games.startedAt)))
+      .returning();
+
+    if (finishedGame) {
+      return NextResponse.json({ game: finishedGame });
+    }
+  }
+
+  const [latestGame] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
+  if (!latestGame) {
+    return NextResponse.json({ error: "No se encontró la partida." }, { status: 404 });
+  }
+  if (result.data.action === "start" && latestGame.finishedAt) {
+    return NextResponse.json({ error: "La partida ya ha finalizado." }, { status: 409 });
+  }
+  if (result.data.action === "finish" && !latestGame.startedAt) {
+    return NextResponse.json(
+      { error: "No se puede finalizar una partida que aún no ha comenzado." },
+      { status: 409 },
+    );
+  }
+
+  return NextResponse.json({ game: latestGame });
 }
 
 export async function POST(
