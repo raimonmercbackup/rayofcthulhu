@@ -158,18 +158,18 @@ export function CharacterDetailDialog({
       <section
         aria-labelledby="character-detail-title"
         aria-modal="true"
-        className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-white/15 bg-background p-6 shadow-2xl"
+        className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-white/15 bg-background p-6 font-mono shadow-2xl"
         role="dialog"
       >
+        <button
+          aria-label="Cerrar ficha"
+          className="sticky top-0 z-10 ml-auto -mb-12 grid size-10 place-items-center bg-transparent text-muted-foreground hover:text-foreground"
+          onClick={onClose}
+          type="button"
+        >
+          <X aria-hidden="true" className="size-5" />
+        </button>
         <form className="grid gap-5" onSubmit={(event) => void saveChanges(event)}>
-          <button
-            aria-label="Cerrar ficha"
-            className="absolute right-4 top-4 p-2 text-muted-foreground hover:text-foreground"
-            onClick={onClose}
-            type="button"
-          >
-            <X aria-hidden="true" className="size-5" />
-          </button>
           <div className="flex items-start justify-between gap-4 pt-12">
             <div className="min-w-0 flex-1">
               <p className="text-xs uppercase tracking-[0.2em] text-emerald-200">
@@ -191,7 +191,7 @@ export function CharacterDetailDialog({
                   />
                 </FormField>
               ) : (
-                <h2 className="font-heading mt-2 text-3xl" id="character-detail-title">
+                <h2 className="mt-2 text-3xl" id="character-detail-title">
                   {character?.name ?? player.playerName}
                 </h2>
               )}
@@ -221,7 +221,7 @@ export function CharacterDetailDialog({
           {character && showCharacterDetails && (
             <>
               {canEditText ? (
-                <CharacterProfileFields onChange={changeProfile} value={profile} />
+                <CharacterProfileFields onChange={changeProfile} typewriter value={profile} />
               ) : (
                 <CharacterProfileDetails character={character} compact />
               )}

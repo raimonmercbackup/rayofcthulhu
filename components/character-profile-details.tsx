@@ -33,12 +33,14 @@ export function CharacterProfileDetails({
     <div className={`grid gap-5 ${compact ? "mt-5" : ""}`}>
       {personalDetails.length > 0 && (
         <section className="document-surface p-4 sm:p-5">
-          <h3 className="mb-4 font-heading text-2xl">Datos personales</h3>
+          <h3 className={`mb-4 ${compact ? "font-mono" : "font-heading"} text-2xl`}>
+            Datos personales
+          </h3>
           <dl className="grid gap-4 sm:grid-cols-2">
             {personalDetails.map((detail) => (
               <div key={detail.label}>
                 <dt className="text-xs text-black/65">{detail.label}</dt>
-                <dd className="mt-1 whitespace-pre-wrap">{detail.value}</dd>
+                <dd className="mt-1 whitespace-pre-wrap font-mono">{detail.value}</dd>
               </div>
             ))}
           </dl>
@@ -46,12 +48,14 @@ export function CharacterProfileDetails({
       )}
       {backgroundDetails.length > 0 && (
         <section className="document-surface p-4 sm:p-5">
-          <h3 className="mb-4 font-heading text-2xl">Trasfondo y notas</h3>
+          <h3 className={`mb-4 ${compact ? "font-mono" : "font-heading"} text-2xl`}>
+            Trasfondo y notas
+          </h3>
           <dl className="grid gap-4 sm:grid-cols-2">
             {backgroundDetails.map((detail) => (
               <div key={detail.label}>
                 <dt className="text-xs text-black/65">{detail.label}</dt>
-                <dd className="mt-1 whitespace-pre-wrap">{detail.value}</dd>
+                <dd className="mt-1 whitespace-pre-wrap font-mono">{detail.value}</dd>
               </div>
             ))}
           </dl>

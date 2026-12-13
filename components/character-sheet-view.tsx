@@ -25,11 +25,15 @@ export function CharacterSheetView({
     );
   }
 
+  const canChangeAttribute = Boolean(onAttributeChange);
+
   return (
     <div className={`grid gap-5 ${compact ? "mt-6" : ""}`}>
       <section className="document-surface p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-heading text-2xl">Características</h3>
+          <h3 className={`${compact ? "font-mono" : "font-heading"} text-2xl`}>
+            Características
+          </h3>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {characterAttributeKeys.map((key) => {
@@ -37,10 +41,20 @@ export function CharacterSheetView({
             return (
               <article className="border border-black/15 bg-white/30 p-3" key={key}>
                 <h4 className="font-medium">{characterAttributeLabels[key]}</h4>
-                <dl className="mt-2 grid grid-cols-3 gap-2 font-mono">
-                  <div>
+                <dl
+                  className={`mt-2 grid gap-2 font-mono ${
+                    canChangeAttribute ? "grid-cols-2" : "grid-cols-3"
+                  }`}
+                >
+                  <div
+                    className={
+                      canChangeAttribute
+                        ? "col-span-2 flex items-center justify-between gap-2"
+                        : ""
+                    }
+                  >
                     <dt className="text-[0.65rem] text-black/65">Normal</dt>
-                    <dd className="mt-1 text-lg font-semibold">
+                    <dd className={`${canChangeAttribute ? "" : "mt-1"} text-lg font-semibold`}>
                       {onAttributeChange ? (
                         <NumericStepper
                           label={characterAttributeLabels[key]}
@@ -160,7 +174,7 @@ function NumericStepper({
     <span className="inline-flex items-center gap-1">
       <button
         aria-label={`Disminuir ${label}`}
-        className="grid size-7 place-items-center border border-border text-sm hover:bg-black/10 disabled:opacity-40"
+        className="grid size-11 touch-manipulation place-items-center border-0 bg-transparent p-0 text-lg leading-none hover:text-primary disabled:opacity-40"
         disabled={value <= min}
         onClick={() => onChange(value - 1)}
         type="button"
@@ -172,7 +186,7 @@ function NumericStepper({
       </span>
       <button
         aria-label={`Aumentar ${label}`}
-        className="grid size-7 place-items-center border border-border text-sm hover:bg-black/10 disabled:opacity-40"
+        className="grid size-11 touch-manipulation place-items-center border-0 bg-transparent p-0 text-lg leading-none hover:text-primary disabled:opacity-40"
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
         type="button"

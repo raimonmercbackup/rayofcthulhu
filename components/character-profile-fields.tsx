@@ -21,16 +21,22 @@ const backgroundFields: { key: keyof CharacterProfile; label: string }[] = [
 ];
 
 export function CharacterProfileFields({
+  typewriter = false,
   value,
   onChange,
 }: {
+  typewriter?: boolean;
   value: CharacterProfile;
   onChange: (field: keyof CharacterProfile, text: string) => void;
 }) {
   return (
     <div className="grid gap-5">
       <section className="grid gap-4 border-t border-border pt-4 sm:grid-cols-3">
-        <h3 className="font-heading text-xl sm:col-span-3">Datos personales opcionales</h3>
+        <h3
+          className={`${typewriter ? "font-mono" : "font-heading"} text-xl sm:col-span-3`}
+        >
+          Datos personales opcionales
+        </h3>
         {personalFields.map((field) => (
           <FormField key={field.key} label={field.label}>
             <input

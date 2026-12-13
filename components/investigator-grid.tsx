@@ -56,7 +56,7 @@ export function InvestigatorGrid({
         );
 
         return (
-          <article className="grid gap-2" key={player.id}>
+          <article className="relative grid gap-2" key={player.id}>
             {canOpen ? (
               <button
                 aria-label={`Ver ficha de ${player.character?.name ?? player.playerName}`}
@@ -72,7 +72,7 @@ export function InvestigatorGrid({
             {onRemove && (
               <Button
                 aria-label={`Quitar a ${player.character?.name ?? player.playerName}`}
-                className="justify-self-end"
+                className="absolute right-2 top-2 z-10 size-11 shadow-lg"
                 disabled={removalDisabled}
                 onClick={() => onRemove(player)}
                 size="icon"
