@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { UserRound, X } from "lucide-react";
 import { FormField, inputClassName } from "@/components/app-header";
 import { CharacterProfileDetails } from "@/components/character-profile-details";
@@ -52,6 +52,7 @@ export function CharacterDetailDialog({
   player: GamePlayer;
 }) {
   const character = player.character;
+  const characterSnapshot = JSON.stringify(character);
   const [name, setName] = useState(character?.name ?? player.playerName);
   const [profile, setProfile] = useState<CharacterProfile>(() => getProfile(character));
   const [sheet, setSheet] = useState<CharacterSheet | null>(() => character?.sheet ?? null);
@@ -64,6 +65,13 @@ export function CharacterDetailDialog({
     Boolean(character && sheet) && (mode === "master" || isOwnCharacter);
   const canSave = canEditText || canEditNumbers;
   const showCharacterDetails = mode === "master" || isOwnCharacter;
+
+  useEffect(() => {
+    setName(character?.name ?? player.playerName);
+    setProfile(getProfile(character));
+    setSheet(character?.sheet ?? null);
+    setSaved(false);
+  }, [characterSnapshot, player.playerName]);
 
   function changeAttribute(key: CharacterAttributeKey, value: number) {
     setSheet((current) =>

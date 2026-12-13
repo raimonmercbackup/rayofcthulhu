@@ -84,7 +84,7 @@ export interface CharacterSheetUpdates {
 
 type RollDie = (sides: number) => number;
 
-function secureRollDie(sides: number): number {
+export function secureRollDie(sides: number): number {
   const range = 0x1_0000_0000;
   const limit = range - (range % sides);
   const sample = new Uint32Array(1);

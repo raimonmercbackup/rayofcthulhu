@@ -1,0 +1,39 @@
+@keyframes dice-roll {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+
+  25% {
+    transform: rotate(110deg) scale(0.82);
+  }
+
+  65% {
+    transform: rotate(260deg) scale(1.08);
+  }
+
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+.rollButton:hover .hexagon,
+.rollButton:focus-visible .hexagon {
+  transform: scale(1.1);
+}
+
+.hexagon {
+  transition: transform 150ms ease-out;
+}
+
+.rolling {
+  animation: dice-roll 560ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rolling,
+  .hexagon {
+    animation: none;
+    transition: none;
+  }
+}

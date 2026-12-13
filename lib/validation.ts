@@ -19,6 +19,15 @@ export const campaignSchema = z.object({
     .default([]),
 });
 
+export const campaignUpdateSchema = z
+  .object({
+    name: textField("El nombre de la campaña", 100).optional(),
+    description: z.string().trim().max(2000).optional(),
+    oneShot: z.boolean().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0);
+
 export const chapterSchema = z.object({
   name: textField("El nombre del capítulo", 100),
   description: z.string().trim().max(2000).default(""),
