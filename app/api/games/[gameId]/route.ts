@@ -134,6 +134,10 @@ export async function POST(
       .limit(1);
 
     if (existingParticipant) {
+      if (result.data.role === "player" && existingParticipant.role === "player") {
+        return NextResponse.json({ participant: existingParticipant });
+      }
+
       return NextResponse.json(
         { error: "Este personaje ya forma parte de la partida." },
         { status: 409 },
