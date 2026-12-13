@@ -4,11 +4,6 @@ import {
   type CharacterSheet,
 } from "@/lib/character-sheet";
 
-function formatRoll(dice: number[], modifier: number, total: number) {
-  const formula = `${dice.length}d6${modifier ? ` + ${modifier}` : ""}`;
-  return `${formula}: ${dice.join(" + ")}${modifier ? ` + ${modifier}` : ""} = ${total}`;
-}
-
 export function CharacterSheetView({
   sheet,
   compact = false,
@@ -24,70 +19,36 @@ export function CharacterSheetView({
     );
   }
 
-  const ageNotes = [
-    sheet.ageAdjustments.physicalDeduction > 0
-      ? `−${sheet.ageAdjustments.physicalDeduction} aplicado a Fuerza`
-      : "",
-    sheet.ageAdjustments.appearanceDeduction > 0
-      ? `−${sheet.ageAdjustments.appearanceDeduction} a Apariencia`
-      : "",
-    sheet.ageAdjustments.educationDeduction > 0
-      ? `−${sheet.ageAdjustments.educationDeduction} a Educación`
-      : "",
-    sheet.ageAdjustments.movementDeduction > 0
-      ? `−${sheet.ageAdjustments.movementDeduction} al movimiento`
-      : "",
-  ].filter(Boolean);
-
   return (
     <div className={`grid gap-5 ${compact ? "mt-6" : ""}`}>
       <section className="document-surface p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-heading text-2xl">Características</h3>
-          <p className="font-mono text-xs">Edad: {sheet.age}</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {characterAttributeKeys.map((key) => {
             const attribute = sheet.attributes[key];
             return (
               <article className="border border-black/15 bg-white/30 p-3" key={key}>
-                <div className="flex items-baseline justify-between gap-2">
-                  <h4 className="font-medium">{characterAttributeLabels[key]}</h4>
-                  <span className="font-mono text-lg font-semibold">{attribute.value}</span>
-                </div>
-                <p className="mt-1 text-xs text-black/70">
-                  {attribute.rolls.map((roll, index) => (
-                    <span className="block" key={`${roll.total}-${index}`}>
-                      {attribute.rolls.length > 1
-                        ? `${index === attribute.selectedRoll ? "Elegida" : "Alternativa"} · `
-                        : ""}
-                      {formatRoll(roll.dice, roll.modifier, roll.total)}
-                    </span>
-                  ))}
-                </p>
-                <p className="mt-2 font-mono text-xs text-black/75">
-                  Base {attribute.baseValue} · ½ {attribute.half} · ⅕ {attribute.fifth}
-                </p>
+                <h4 className="font-medium">{characterAttributeLabels[key]}</h4>
+                <dl className="mt-2 grid grid-cols-3 gap-2 font-mono">
+                  <div>
+                    <dt className="text-[0.65rem] text-black/65">Normal</dt>
+                    <dd className="text-lg font-semibold">{attribute.value}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[0.65rem] text-black/65">Difícil ½</dt>
+                    <dd className="text-lg font-semibold">{attribute.half}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[0.65rem] text-black/65">Extremo ⅕</dt>
+                    <dd className="text-lg font-semibold">{attribute.fifth}</dd>
+                  </div>
+                </dl>
               </article>
             );
           })}
         </div>
-        {ageNotes.length > 0 && (
-          <p className="mt-4 border-t border-black/15 pt-3 text-xs text-black/70">
-            Ajustes por edad: {ageNotes.join(" · ")}.
-          </p>
-        )}
-        {sheet.ageAdjustments.educationChecks.length > 0 && (
-          <p className="mt-2 text-xs text-black/70">
-            Comprobaciones de Educación:{" "}
-            {sheet.ageAdjustments.educationChecks
-              .map(
-                ({ roll, increase }) =>
-                  `${roll} (${increase > 0 ? `+${increase}` : "sin aumento"})`,
-              )
-              .join(" · ")}
-          </p>
-        )}
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -101,7 +62,7 @@ export function CharacterSheetView({
         />
         <DerivedValue
           label="Movimiento"
-          value={`${sheet.derived.movement.value} / ${sheet.derived.movement.maximum} · base ${sheet.derived.movement.base}, fuerza ${sheet.derived.movement.strengthBonus >= 0 ? "+" : ""}${sheet.derived.movement.strengthBonus}, edad −${sheet.derived.movement.ageDeduction}`}
+          value={`${sheet.derived.movement.value} / ${sheet.derived.movement.maximum}`}
         />
         <DerivedValue label="Bonificación al daño" value={sheet.derived.damageBonus} />
         <DerivedValue label="Build" value={String(sheet.derived.build)} />

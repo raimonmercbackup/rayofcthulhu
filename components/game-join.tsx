@@ -8,10 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormField, inputClassName, PageFrame } from "@/components/app-header";
 import { errorMessage, requestJson } from "@/lib/client-api";
+import { emptyCharacterProfile } from "@/lib/character-profile";
 import { encodeCharacterPhoto } from "@/lib/image-upload";
-import type { Character, GameDetails, GamePlayer } from "@/lib/types";
+import type { Character, CharacterProfile, GameDetails, GamePlayer } from "@/lib/types";
+import { CharacterProfileFields } from "@/components/character-profile-fields";
 
-interface CharacterFields {
+interface CharacterFields extends CharacterProfile {
   name: string;
   playerName: string;
   age: number;
@@ -31,30 +33,12 @@ export function GameJoin() {
     playerName: "",
     age: 23,
     photoUrl: "",
+    ...emptyCharacterProfile,
   });
   const [masterName, setMasterName] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [photoLoading, setPhotoLoading] = useState(false);
-
-  useEffect(() => {
-    Promise.all([
-      requestJson<GameDetails>(`/api/games/${gameId}`),
-      requestJson<{ characters: Character[] }>("/api/characters"),
-    ])
-      .then(([game, characterList]) => {
-        setDetails(game);
-        setCharacters(characterList.characters);
-        if (characterList.characters[0]) {
-          setCharacterId(characterList.characters[0].id);
-          setNewCharacter((current) => ({
-            ...current,
-            playerName: characterList.characters[0].playerName,
-          }));
-        }
-      })
-      .catch((cause: unknown) => setError(errorMessage(cause)));
-  }, [gameId]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -114,6 +98,29 @@ export function GameJoin() {
       setPhotoLoading(false);
     }
   }
+
+  function updateNewCharacterProfile(field: keyof CharacterProfile, text: string) {
+    setNewCharacter((current) => ({ ...current, [field]: text }));
+  }
+
+  useEffect(() => {
+    Promise.all([
+      requestJson<GameDetails>(`/api/games/${gameId}`),
+      requestJson<{ characters: Character[] }>("/api/characters"),
+    ])
+      .then(([game, characterList]) => {
+        setDetails(game);
+        setCharacters(characterList.characters);
+        if (characterList.characters[0]) {
+          setCharacterId(characterList.characters[0].id);
+          setNewCharacter((current) => ({
+            ...current,
+            playerName: characterList.characters[0].playerName,
+          }));
+        }
+      })
+      .catch((cause: unknown) => setError(errorMessage(cause)));
+  }, [gameId]);
 
   return (
     <PageFrame
@@ -271,6 +278,10 @@ export function GameJoin() {
                       </div>
                     )}
                   </FormField>
+                  <CharacterProfileFields
+                    onChange={updateNewCharacterProfile}
+                    value={newCharacter}
+                  />
                 </div>
               )}
               {!createCharacter && characters.length === 0 && (

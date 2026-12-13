@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { CalendarDays, UserRound } from "lucide-react";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
+import { CharacterProfileDetails } from "@/components/character-profile-details";
 import { CharacterSheetView } from "@/components/character-sheet-view";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { Character, Game } from "@/lib/types";
@@ -53,6 +54,7 @@ export default function CharacterDetailPage() {
               </p>
             </div>
           </div>
+          <CharacterProfileDetails character={character} />
           <CharacterSheetView sheet={character.sheet} />
           <section>
             <h2 className="mb-4 text-lg font-semibold">Partidas jugadas</h2>

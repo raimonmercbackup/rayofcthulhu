@@ -7,6 +7,7 @@ import { BookOpen, Check, Copy, Play, Trash2, UserRound, Users, X } from "lucide
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
+import { CharacterProfileDetails } from "@/components/character-profile-details";
 import { CharacterSheetView } from "@/components/character-sheet-view";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { GameDetails, GamePlayer } from "@/lib/types";
@@ -506,36 +507,36 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
                 >
                   <X aria-hidden="true" className="size-5" />
                 </button>
-                {selectedPlayer.character?.photoUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    alt={`Retrato de ${selectedPlayer.character.name}`}
-                    className="mb-5 aspect-video w-full object-cover"
-                    src={selectedPlayer.character.photoUrl}
-                  />
-                )}
-                <p className="text-xs uppercase tracking-[0.2em] text-emerald-200">
-                  Expediente del investigador
-                </p>
-                <h2 className="font-heading mt-2 text-3xl" id="character-detail-title">
-                  {selectedPlayer.character?.name ?? selectedPlayer.playerName}
-                </h2>
-                <dl className="mt-6 grid gap-4 border-t border-white/10 pt-5 sm:grid-cols-2">
-                  <div>
-                    <dt className="text-xs uppercase text-muted-foreground">Jugador</dt>
-                    <dd className="mt-1">{selectedPlayer.playerName}</dd>
+                <div className="mb-5 flex items-start justify-between gap-4 pt-12">
+                  <div className="min-w-0">
+                    <p className="text-xs uppercase tracking-[0.2em] text-emerald-200">
+                      Expediente del investigador
+                    </p>
+                    <h2 className="font-heading mt-2 text-3xl" id="character-detail-title">
+                      {selectedPlayer.character?.name ?? selectedPlayer.playerName}
+                    </h2>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Jugador: {selectedPlayer.playerName}
+                    </p>
                   </div>
-                  {selectedPlayer.character && (
-                    <div>
-                      <dt className="text-xs uppercase text-muted-foreground">Expediente creado</dt>
-                      <dd className="mt-1">
-                        {new Date(selectedPlayer.character.createdAt).toLocaleDateString("es-ES")}
-                      </dd>
-                    </div>
+                  {selectedPlayer.character?.photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      alt={`Retrato de ${selectedPlayer.character.name}`}
+                      className="size-20 shrink-0 border border-white/15 object-cover sm:size-24"
+                      src={selectedPlayer.character.photoUrl}
+                    />
+                  ) : (
+                    <span className="grid size-20 shrink-0 place-items-center border border-white/15 bg-card text-emerald-200 sm:size-24">
+                      <UserRound aria-hidden="true" className="size-8" />
+                    </span>
                   )}
-                </dl>
+                </div>
                 {selectedPlayer.character && (
-                  <CharacterSheetView sheet={selectedPlayer.character.sheet} compact />
+                  <>
+                    <CharacterProfileDetails character={selectedPlayer.character} compact />
+                    <CharacterSheetView sheet={selectedPlayer.character.sheet} compact />
+                  </>
                 )}
                 {!selectedPlayer.character && (
                   <p className="mt-5 text-sm text-muted-foreground">

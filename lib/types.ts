@@ -18,7 +18,23 @@ export interface Campaign {
   games?: Game[];
 }
 
-export interface Character {
+export interface CharacterProfile {
+  birthPlace: string;
+  residence: string;
+  gender: string;
+  personalDescription: string;
+  traits: string;
+  ideologyBeliefs: string;
+  injuriesScars: string;
+  significantPeople: string;
+  phobiasManias: string;
+  significantPlaces: string;
+  treasuredPossessions: string;
+  arcaneItems: string;
+  strangeEncounters: string;
+}
+
+export interface Character extends CharacterProfile {
   id: string;
   name: string;
   playerName: string;

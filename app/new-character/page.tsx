@@ -6,18 +6,25 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FormField, inputClassName, PageFrame } from "@/components/app-header";
 import { errorMessage, requestJson } from "@/lib/client-api";
+import { emptyCharacterProfile } from "@/lib/character-profile";
 import { encodeCharacterPhoto } from "@/lib/image-upload";
-import type { Character } from "@/lib/types";
+import type { Character, CharacterProfile } from "@/lib/types";
+import { CharacterProfileFields } from "@/components/character-profile-fields";
 
 export default function NewCharacterPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [playerName, setPlayerName] = useState("");
   const [age, setAge] = useState(23);
+  const [profile, setProfile] = useState<CharacterProfile>(emptyCharacterProfile);
   const [photoUrl, setPhotoUrl] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [photoLoading, setPhotoLoading] = useState(false);
+
+  function updateProfile(field: keyof CharacterProfile, text: string) {
+    setProfile((current) => ({ ...current, [field]: text }));
+  }
 
   async function selectPhoto(file: File | undefined) {
     if (!file) return;
@@ -40,7 +47,7 @@ export default function NewCharacterPage() {
     try {
       const { character } = await requestJson<{ character: Character }>("/api/characters", {
         method: "POST",
-        body: JSON.stringify({ name, playerName, age, photoUrl }),
+        body: JSON.stringify({ name, playerName, age, photoUrl, ...profile }),
       });
       router.push(`/characters/${character.id}`);
     } catch (cause) {
@@ -110,6 +117,7 @@ export default function NewCharacterPage() {
             </div>
           )}
         </FormField>
+        <CharacterProfileFields onChange={updateProfile} value={profile} />
         {error && <p className="text-sm text-red-300">{error}</p>}
         <div className="flex gap-3">
           <Button
