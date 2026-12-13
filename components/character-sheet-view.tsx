@@ -1,15 +1,21 @@
 import {
   characterAttributeKeys,
   characterAttributeLabels,
+  type CharacterAttributeKey,
+  type CharacterCurrentKey,
   type CharacterSheet,
 } from "@/lib/character-sheet";
 
 export function CharacterSheetView({
   sheet,
   compact = false,
+  onAttributeChange,
+  onCurrentChange,
 }: {
   sheet: CharacterSheet | null;
   compact?: boolean;
+  onAttributeChange?: (key: CharacterAttributeKey, value: number) => void;
+  onCurrentChange?: (key: CharacterCurrentKey, value: number) => void;
 }) {
   if (!sheet) {
     return (
@@ -34,7 +40,19 @@ export function CharacterSheetView({
                 <dl className="mt-2 grid grid-cols-3 gap-2 font-mono">
                   <div>
                     <dt className="text-[0.65rem] text-black/65">Normal</dt>
-                    <dd className="text-lg font-semibold">{attribute.value}</dd>
+                    <dd className="mt-1 text-lg font-semibold">
+                      {onAttributeChange ? (
+                        <NumericStepper
+                          label={characterAttributeLabels[key]}
+                          max={99}
+                          min={1}
+                          onChange={(value) => onAttributeChange(key, value)}
+                          value={attribute.value}
+                        />
+                      ) : (
+                        attribute.value
+                      )}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-[0.65rem] text-black/65">Difícil ½</dt>
@@ -52,10 +70,30 @@ export function CharacterSheetView({
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <DerivedValue label="Puntos de vida" value={`${sheet.derived.hitPoints.current} / ${sheet.derived.hitPoints.maximum}`} />
-        <DerivedValue label="Cordura" value={`${sheet.derived.sanity.current} / ${sheet.derived.sanity.maximum}`} />
-        <DerivedValue label="Puntos de magia" value={`${sheet.derived.magicPoints.current} / ${sheet.derived.magicPoints.maximum}`} />
-        <DerivedValue label="Suerte" value={`${sheet.derived.luck.current} / ${sheet.derived.luck.maximum}`} />
+        <CurrentValue
+          current={sheet.derived.hitPoints.current}
+          label="Puntos de vida"
+          maximum={sheet.derived.hitPoints.maximum}
+          onChange={onCurrentChange ? (value) => onCurrentChange("hitPoints", value) : undefined}
+        />
+        <CurrentValue
+          current={sheet.derived.sanity.current}
+          label="Cordura"
+          maximum={sheet.derived.sanity.maximum}
+          onChange={onCurrentChange ? (value) => onCurrentChange("sanity", value) : undefined}
+        />
+        <CurrentValue
+          current={sheet.derived.magicPoints.current}
+          label="Puntos de magia"
+          maximum={sheet.derived.magicPoints.maximum}
+          onChange={onCurrentChange ? (value) => onCurrentChange("magicPoints", value) : undefined}
+        />
+        <CurrentValue
+          current={sheet.derived.luck.current}
+          label="Suerte actual"
+          maximum={sheet.derived.luck.maximum}
+          onChange={onCurrentChange ? (value) => onCurrentChange("luck", value) : undefined}
+        />
         <DerivedValue
           label="Esquivar"
           value={`${sheet.derived.dodge.value} · ½ ${sheet.derived.dodge.half} · ⅕ ${sheet.derived.dodge.fifth}`}
@@ -68,6 +106,80 @@ export function CharacterSheetView({
         <DerivedValue label="Build" value={String(sheet.derived.build)} />
       </section>
     </div>
+  );
+}
+
+function CurrentValue({
+  current,
+  label,
+  maximum,
+  onChange,
+}: {
+  current: number;
+  label: string;
+  maximum: number;
+  onChange?: (value: number) => void;
+}) {
+  return (
+    <div className="border border-border bg-card px-4 py-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 font-mono text-lg">
+        {onChange ? (
+          <span className="flex items-center gap-2">
+            <NumericStepper
+              label={label}
+              max={maximum}
+              min={0}
+              onChange={onChange}
+              value={current}
+            />
+            <span className="text-sm text-muted-foreground">/ {maximum}</span>
+          </span>
+        ) : (
+          `${current} / ${maximum}`
+        )}
+      </p>
+    </div>
+  );
+}
+
+function NumericStepper({
+  label,
+  min,
+  max,
+  onChange,
+  value,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+  value: number;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <button
+        aria-label={`Disminuir ${label}`}
+        className="grid size-7 place-items-center border border-border text-sm hover:bg-black/10 disabled:opacity-40"
+        disabled={value <= min}
+        onClick={() => onChange(value - 1)}
+        type="button"
+      >
+        −
+      </button>
+      <span aria-live="polite" className="min-w-7 text-center">
+        {value}
+      </span>
+      <button
+        aria-label={`Aumentar ${label}`}
+        className="grid size-7 place-items-center border border-border text-sm hover:bg-black/10 disabled:opacity-40"
+        disabled={value >= max}
+        onClick={() => onChange(value + 1)}
+        type="button"
+      >
+        +
+      </button>
+    </span>
   );
 }
 

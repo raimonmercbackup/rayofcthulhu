@@ -53,6 +53,61 @@ export const characterSchema = z.object({
     .default(""),
 });
 
+const characterAttributeUpdateSchema = z
+  .object({
+    strength: z.number().int().min(1).max(99).optional(),
+    constitution: z.number().int().min(1).max(99).optional(),
+    size: z.number().int().min(1).max(99).optional(),
+    dexterity: z.number().int().min(1).max(99).optional(),
+    appearance: z.number().int().min(1).max(99).optional(),
+    intelligence: z.number().int().min(1).max(99).optional(),
+    power: z.number().int().min(1).max(99).optional(),
+    education: z.number().int().min(1).max(99).optional(),
+    luck: z.number().int().min(1).max(99).optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0);
+
+const characterCurrentUpdateSchema = z
+  .object({
+    hitPoints: z.number().int().min(0).max(99).optional(),
+    sanity: z.number().int().min(0).max(99).optional(),
+    magicPoints: z.number().int().min(0).max(99).optional(),
+    luck: z.number().int().min(0).max(99).optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0);
+
+export const playerCharacterUpdateSchema = z
+  .object({
+    name: textField("El nombre del personaje", 100).optional(),
+    birthPlace: z.string().trim().max(200).optional(),
+    residence: z.string().trim().max(200).optional(),
+    gender: z.string().trim().max(100).optional(),
+    personalDescription: z.string().trim().max(2000).optional(),
+    traits: z.string().trim().max(2000).optional(),
+    ideologyBeliefs: z.string().trim().max(2000).optional(),
+    injuriesScars: z.string().trim().max(2000).optional(),
+    significantPeople: z.string().trim().max(2000).optional(),
+    phobiasManias: z.string().trim().max(2000).optional(),
+    significantPlaces: z.string().trim().max(2000).optional(),
+    treasuredPossessions: z.string().trim().max(2000).optional(),
+    arcaneItems: z.string().trim().max(2000).optional(),
+    strangeEncounters: z.string().trim().max(2000).optional(),
+    attributes: characterAttributeUpdateSchema.optional(),
+    current: characterCurrentUpdateSchema.optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0);
+
+export const masterCharacterUpdateSchema = z
+  .object({
+    attributes: characterAttributeUpdateSchema.optional(),
+    current: characterCurrentUpdateSchema.optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0);
+
 export const gameSchema = z.object({
   campaignId: z.string().uuid(),
   chapterId: z.string().uuid().nullable().default(null),

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { characterSchema } from "./validation.ts";
+import {
+  characterSchema,
+  masterCharacterUpdateSchema,
+  playerCharacterUpdateSchema,
+} from "./validation.ts";
 
 test("keeps new profile fields optional and trims entered text", () => {
   const character = characterSchema.parse({
@@ -25,5 +29,29 @@ test("rejects profile text beyond its validation limit", () => {
       playerName: "Player",
       personalDescription: "x".repeat(2001),
     }),
+  );
+});
+
+test("allows player text updates but rejects text fields in master updates", () => {
+  assert.equal(
+    playerCharacterUpdateSchema.safeParse({
+      name: "Ada",
+      birthPlace: "Arkham",
+      attributes: { strength: 55 },
+    }).success,
+    true,
+  );
+  assert.equal(
+    masterCharacterUpdateSchema.safeParse({
+      attributes: { strength: 55 },
+    }).success,
+    true,
+  );
+  assert.equal(
+    masterCharacterUpdateSchema.safeParse({
+      name: "Changed by master",
+      attributes: { strength: 55 },
+    }).success,
+    false,
   );
 });

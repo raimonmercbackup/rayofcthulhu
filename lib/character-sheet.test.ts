@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { generateCharacterSheet } from "./character-sheet.ts";
+import { generateCharacterSheet, updateCharacterSheet } from "./character-sheet.ts";
 
 function queuedRoller(values: number[]) {
   const queue = [...values];
@@ -70,4 +70,38 @@ test("applies age deductions, movement penalties, and teen Luck rolls", () => {
 test("rejects ages outside standard character creation limits", () => {
   assert.throws(() => generateCharacterSheet(14, () => 1), RangeError);
   assert.throws(() => generateCharacterSheet(91, () => 1), RangeError);
+});
+
+test("recalculates derived values and keeps current counters within their new maxima", () => {
+  const sheet = generateCharacterSheet(23, () => 3);
+  const updated = updateCharacterSheet(sheet, {
+    attributes: {
+      strength: 60,
+      constitution: 20,
+      size: 40,
+      dexterity: 60,
+      power: 25,
+    },
+  });
+
+  assert.equal(updated.derived.hitPoints.maximum, 6);
+  assert.equal(updated.derived.hitPoints.current, 6);
+  assert.equal(updated.derived.sanity.maximum, 25);
+  assert.equal(updated.derived.sanity.current, 25);
+  assert.equal(updated.derived.magicPoints.maximum, 5);
+  assert.equal(updated.derived.magicPoints.current, 5);
+  assert.equal(updated.derived.dodge.value, 30);
+  assert.equal(updated.derived.movement.value, 9);
+  assert.equal(updated.derived.movement.maximum, 45);
+
+  const currentUpdated = updateCharacterSheet(updated, {
+    current: { hitPoints: 4, sanity: 7, magicPoints: 2 },
+  });
+  assert.equal(currentUpdated.derived.hitPoints.current, 4);
+  assert.equal(currentUpdated.derived.sanity.current, 7);
+  assert.equal(currentUpdated.derived.magicPoints.current, 2);
+  assert.throws(
+    () => updateCharacterSheet(updated, { current: { hitPoints: 7 } }),
+    RangeError,
+  );
 });

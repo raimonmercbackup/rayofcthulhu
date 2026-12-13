@@ -75,6 +75,13 @@ export interface CharacterSheet {
   };
 }
 
+export type CharacterCurrentKey = "hitPoints" | "sanity" | "magicPoints" | "luck";
+
+export interface CharacterSheetUpdates {
+  attributes?: Partial<Record<CharacterAttributeKey, number>>;
+  current?: Partial<Record<CharacterCurrentKey, number>>;
+}
+
 type RollDie = (sides: number) => number;
 
 function secureRollDie(sides: number): number {
@@ -166,6 +173,124 @@ function getDamageBonus(strengthAndSize: number): { damageBonus: string; build: 
   return { damageBonus: `+${diceCount}d6`, build: diceCount + 1 };
 }
 
+function calculateDerivedValues(
+  attributes: Record<CharacterAttributeKey, CharacterAttribute>,
+  movementAgeDeduction: number,
+  movementBase: number,
+): CharacterSheet["derived"] {
+  const { strength, constitution, size, dexterity, power, luck } = attributes;
+  const hitPoints = Math.max(1, Math.floor((constitution.value + size.value) / 10));
+  const magicPoints = Math.floor(power.value / 5);
+  const strengthBonus = Math.sign(strength.value - constitution.value);
+  const movement = Math.max(1, movementBase + strengthBonus - movementAgeDeduction);
+
+  return {
+    hitPoints: { current: hitPoints, maximum: hitPoints },
+    sanity: { current: power.value, maximum: power.value },
+    magicPoints: { current: magicPoints, maximum: magicPoints },
+    luck: { current: luck.value, maximum: luck.value },
+    dodge: {
+      value: Math.floor(dexterity.value / 2),
+      half: Math.floor(dexterity.value / 4),
+      fifth: Math.floor(dexterity.value / 10),
+    },
+    movement: {
+      base: movementBase,
+      strengthBonus,
+      ageDeduction: movementAgeDeduction,
+      value: movement,
+      maximum: movement * 5,
+    },
+    ...getDamageBonus(strength.value + size.value),
+  };
+}
+
+function getUpdatedCurrentValue(
+  stat: CharacterCurrentKey,
+  previous: number,
+  maximum: number,
+  requested: number | undefined,
+): number {
+  if (requested === undefined) return Math.min(previous, maximum);
+  if (!Number.isInteger(requested) || requested < 0 || requested > maximum) {
+    throw new RangeError(`${stat} debe estar entre 0 y ${maximum}.`);
+  }
+  return requested;
+}
+
+export function updateCharacterSheet(
+  sheet: CharacterSheet,
+  updates: CharacterSheetUpdates,
+): CharacterSheet {
+  const attributes = { ...sheet.attributes };
+
+  for (const key of characterAttributeKeys) {
+    const value = updates.attributes?.[key];
+    if (value === undefined) continue;
+    if (!Number.isInteger(value) || value < 1 || value > 99) {
+      throw new RangeError(`${key} debe estar entre 1 y 99.`);
+    }
+
+    attributes[key] = {
+      ...attributes[key],
+      value,
+      half: Math.floor(value / 2),
+      fifth: Math.floor(value / 5),
+    };
+  }
+
+  const calculated = calculateDerivedValues(
+    attributes,
+    sheet.ageAdjustments.movementDeduction,
+    sheet.derived.movement.base,
+  );
+  const currentUpdates = updates.current ?? {};
+
+  return {
+    ...sheet,
+    attributes,
+    derived: {
+      ...calculated,
+      hitPoints: {
+        ...calculated.hitPoints,
+        current: getUpdatedCurrentValue(
+          "hitPoints",
+          sheet.derived.hitPoints.current,
+          calculated.hitPoints.maximum,
+          currentUpdates.hitPoints,
+        ),
+      },
+      sanity: {
+        ...calculated.sanity,
+        current: getUpdatedCurrentValue(
+          "sanity",
+          sheet.derived.sanity.current,
+          calculated.sanity.maximum,
+          currentUpdates.sanity,
+        ),
+      },
+      magicPoints: {
+        ...calculated.magicPoints,
+        current: getUpdatedCurrentValue(
+          "magicPoints",
+          sheet.derived.magicPoints.current,
+          calculated.magicPoints.maximum,
+          currentUpdates.magicPoints,
+        ),
+      },
+      luck: {
+        ...calculated.luck,
+        current: getUpdatedCurrentValue(
+          "luck",
+          sheet.derived.luck.current,
+          calculated.luck.maximum,
+          currentUpdates.luck,
+        ),
+      },
+    },
+  };
+}
+
 export function generateCharacterSheet(age: number, rollDie: RollDie = secureRollDie): CharacterSheet {
   if (!Number.isInteger(age) || age < 15 || age > 90) {
     throw new RangeError("La edad debe estar entre 15 y 90 años.");
@@ -217,14 +342,6 @@ export function generateCharacterSheet(age: number, rollDie: RollDie = secureRol
     }
   }
 
-  const { strength, constitution, size, dexterity, power, education, luck } = attributes;
-  const hitPoints = Math.floor((constitution.value + size.value) / 10);
-  const magicPoints = Math.floor(power.value / 5);
-  const movementBase = 8;
-  const strengthBonus = Math.sign(strength.value - constitution.value);
-  const movement = Math.max(1, movementBase + strengthBonus - effects.movementDeduction);
-  const damage = getDamageBonus(strength.value + size.value);
-
   return {
     age,
     attributes,
@@ -236,24 +353,6 @@ export function generateCharacterSheet(age: number, rollDie: RollDie = secureRol
       movementDeduction: effects.movementDeduction,
       educationChecks,
     },
-    derived: {
-      hitPoints: { current: hitPoints, maximum: hitPoints },
-      sanity: { current: power.value, maximum: power.value },
-      magicPoints: { current: magicPoints, maximum: magicPoints },
-      luck: { current: luck.value, maximum: luck.value },
-      dodge: {
-        value: Math.floor(dexterity.value / 2),
-        half: Math.floor(dexterity.value / 4),
-        fifth: Math.floor(dexterity.value / 10),
-      },
-      movement: {
-        base: movementBase,
-        strengthBonus,
-        ageDeduction: effects.movementDeduction,
-        value: movement,
-        maximum: movement * 5,
-      },
-      ...damage,
-    },
+    derived: calculateDerivedValues(attributes, effects.movementDeduction, 8),
   };
 }

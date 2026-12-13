@@ -1,16 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { BookOpen, Check, Copy, Play, Trash2, UserRound, Users, X } from "lucide-react";
+import { Check, Copy, Play, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
-import { CharacterProfileDetails } from "@/components/character-profile-details";
-import { CharacterSheetView } from "@/components/character-sheet-view";
+import { CharacterDetailDialog } from "@/components/character-detail-dialog";
+import { InvestigatorGrid } from "@/components/investigator-grid";
 import { errorMessage, requestJson } from "@/lib/client-api";
-import type { GameDetails, GamePlayer } from "@/lib/types";
+import type { Character, GameDetails, GamePlayer } from "@/lib/types";
 
 type PendingGameAction =
   | { type: "start" }
@@ -109,6 +108,26 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
     }
   }
 
+  function handleCharacterSaved(character: Character) {
+    const updatedDetails = latestDetails.current
+      ? {
+          ...latestDetails.current,
+          players: latestDetails.current.players.map((player) =>
+            player.characterId === character.id ? { ...player, character } : player,
+          ),
+        }
+      : null;
+
+    if (updatedDetails) {
+      latestDetails.current = updatedDetails;
+      setDetails(updatedDetails);
+    }
+    setSelectedPlayer((current) =>
+      current?.characterId === character.id ? { ...current, character } : current,
+    );
+    notify("La ficha del investigador se ha actualizado.");
+  }
+
   useEffect(() => {
     let active = true;
     let timeoutId: number | undefined;
@@ -149,6 +168,11 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
             }
           }
           latestDetails.current = result;
+          setSelectedPlayer((current) =>
+            current
+              ? result.players.find((player) => player.id === current.id) ?? null
+              : current,
+          );
           setDetails(result);
           setError("");
         }
@@ -243,6 +267,55 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
             </p>
           )}
 
+          {mode === "player" && (
+            <p
+              aria-live="polite"
+              className="border border-emerald-200/30 bg-emerald-200/[0.06] px-4 py-3 text-sm text-emerald-100"
+              role="status"
+            >
+              {details.game.finishedAt
+                ? "La partida ha finalizado."
+                : details.game.startedAt
+                  ? "La aventura ha comenzado."
+                  : "Asegúrate de que tus características y datos estén correctos antes de que empiece la partida."}
+            </p>
+          )}
+
+          <Card className="border-emerald-200/20 bg-emerald-200/[0.04]">
+            <CardHeader>
+              <CardTitle className="text-base">ID de partida</CardTitle>
+              <div className="flex flex-wrap items-center gap-3">
+                <code className="max-w-full break-all border border-white/10 bg-black/30 px-3 py-2 font-mono text-xs text-emerald-100">
+                  {details.game.id}
+                </code>
+                <Button
+                  className="rounded-full"
+                  onClick={() => void copyToClipboard(details.game.id, "id")}
+                  type="button"
+                  variant="outline"
+                >
+                  {copied === "id" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                  {copied === "id" ? "Copiado" : "Copiar ID"}
+                </Button>
+              </div>
+              <CardDescription>Enlace para compartir con el grupo</CardDescription>
+              <div className="flex flex-wrap items-center gap-3">
+                <code className="max-w-full break-all border border-white/10 bg-black/30 px-3 py-2 font-mono text-xs text-emerald-100">
+                  {shareLink}
+                </code>
+                <Button
+                  className="rounded-full"
+                  onClick={() => void copyToClipboard(shareLink, "link")}
+                  type="button"
+                  variant="outline"
+                >
+                  {copied === "link" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                  {copied === "link" ? "Copiado" : "Copiar enlace"}
+                </Button>
+              </div>
+            </CardHeader>
+          </Card>
+
           {mode === "master" ? (
             details.game.startedAt ? (
               <>
@@ -251,33 +324,7 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
                     <Users aria-hidden="true" className="size-5 text-emerald-200" />
                     Investigadores ({players.length})
                   </h2>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {players.map((player) => (
-                      <button
-                        className="grid gap-3 border border-white/10 bg-white/[0.03] p-4 text-left transition hover:border-emerald-200/40 hover:bg-emerald-200/[0.06]"
-                        key={player.id}
-                        onClick={() => setSelectedPlayer(player)}
-                        type="button"
-                      >
-                        {player.character?.photoUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            alt=""
-                            className="aspect-square w-full object-cover"
-                            src={player.character.photoUrl}
-                          />
-                        ) : (
-                          <span className="grid aspect-square w-full place-items-center bg-emerald-200/10 text-emerald-200">
-                            <UserRound aria-hidden="true" className="size-12" />
-                          </span>
-                        )}
-                        <span className="font-semibold">
-                          {player.character?.name ?? player.playerName}
-                        </span>
-                        <span className="text-sm text-muted-foreground">{player.playerName}</span>
-                      </button>
-                    ))}
-                  </div>
+                  <InvestigatorGrid onSelect={setSelectedPlayer} players={players} />
                 </section>
                 <div className="border-t border-white/10 pt-6">
                   <Button
@@ -298,41 +345,17 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
               </>
             ) : (
               <>
-                <Card className="border-emerald-200/20 bg-emerald-200/[0.04]">
-                  <CardHeader>
-                    <CardTitle className="text-base">ID de partida</CardTitle>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <code className="max-w-full break-all border border-white/10 bg-black/30 px-3 py-2 font-mono text-xs text-emerald-100">
-                        {details.game.id}
-                      </code>
-                      <Button
-                        className="rounded-full"
-                        onClick={() => void copyToClipboard(details.game.id, "id")}
-                        type="button"
-                        variant="outline"
-                      >
-                        {copied === "id" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                        {copied === "id" ? "Copiado" : "Copiar ID"}
-                      </Button>
-                    </div>
-                    <CardDescription>Enlace para compartir con los jugadores</CardDescription>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <code className="max-w-full break-all border border-white/10 bg-black/30 px-3 py-2 font-mono text-xs text-emerald-100">
-                        {shareLink}
-                      </code>
-                      <Button
-                        className="rounded-full"
-                        onClick={() => void copyToClipboard(shareLink, "link")}
-                        type="button"
-                        variant="outline"
-                      >
-                        {copied === "link" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                        {copied === "link" ? "Copiado" : "Copiar enlace"}
-                      </Button>
-                    </div>
-                  </CardHeader>
-                </Card>
-
+                <p
+                  aria-live="polite"
+                  className="border border-emerald-200/30 bg-emerald-200/[0.06] px-4 py-3 text-sm text-emerald-100"
+                  role="status"
+                >
+                  {details.game.finishedAt
+                    ? "La partida ha finalizado."
+                    : details.game.startedAt
+                      ? "La aventura ha comenzado."
+                      : "Asegúrate de que tus características y datos estén correctos antes de que empiece la partida."}
+                </p>
                 <section>
                   <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
                     <Users aria-hidden="true" className="size-5 text-emerald-200" />
@@ -343,45 +366,12 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
                       Esperando a que se unan los jugadores.
                     </p>
                   ) : (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {players.map((player) => (
-                        <Card className="border-white/10 bg-white/[0.03]" key={player.id}>
-                          <CardHeader className="flex-row items-center justify-between gap-3">
-                            <div className="flex min-w-0 items-center gap-3">
-                              {player.character?.photoUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  alt={`Retrato de ${player.character.name}`}
-                                  className="size-10 rounded-full object-cover"
-                                  src={player.character.photoUrl}
-                                />
-                              ) : (
-                                <span className="grid size-10 shrink-0 place-items-center bg-emerald-200/10 text-emerald-200">
-                                  <UserRound aria-hidden="true" className="size-5" />
-                                </span>
-                              )}
-                              <div className="min-w-0">
-                                <CardTitle className="truncate">
-                                  {player.character?.name ?? player.playerName}
-                                </CardTitle>
-                                <CardDescription>Jugador: {player.playerName}</CardDescription>
-                              </div>
-                            </div>
-                            <Button
-                              aria-label={`Quitar a ${player.character?.name ?? player.playerName}`}
-                              className="shrink-0"
-                              disabled={actionPending}
-                              onClick={() => setPendingAction({ type: "removePlayer", player })}
-                              size="icon"
-                              type="button"
-                              variant="destructive"
-                            >
-                              <Trash2 aria-hidden="true" />
-                            </Button>
-                          </CardHeader>
-                        </Card>
-                      ))}
-                    </div>
+                    <InvestigatorGrid
+                      onRemove={(player) => setPendingAction({ type: "removePlayer", player })}
+                      onSelect={setSelectedPlayer}
+                      players={players}
+                      removalDisabled={actionPending}
+                    />
                   )}
                 </section>
 
@@ -400,152 +390,39 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
             )
           ) : (
             <>
-              <Card className="border-emerald-200/20 bg-emerald-200/[0.04]">
-                <CardHeader>
-                  <CardTitle className="text-base">ID de partida</CardTitle>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <code className="max-w-full break-all border border-white/10 bg-black/30 px-3 py-2 font-mono text-xs text-emerald-100">
-                      {details.game.id}
-                    </code>
-                    <Button
-                      className="rounded-full"
-                      onClick={() => void copyToClipboard(details.game.id, "id")}
-                      type="button"
-                      variant="outline"
-                    >
-                      {copied === "id" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                      {copied === "id" ? "Copiado" : "Copiar ID"}
-                    </Button>
-                  </div>
-                  <CardDescription>
-                    {details.game.finishedAt
-                      ? `Partida finalizada · ${new Date(details.game.finishedAt).toLocaleString("es-ES")}`
-                      : details.game.startedAt
-                        ? `Partida iniciada · ${new Date(details.game.startedAt).toLocaleString("es-ES")}`
-                        : "La partida aún no ha comenzado."}
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-
-              <Card className="border-emerald-200/20 bg-emerald-200/[0.04]">
-                <CardHeader className="flex-row items-center gap-4">
-                  {playerCharacter?.photoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img alt="" className="size-14 rounded-full object-cover" src={playerCharacter.photoUrl} />
-                  ) : (
-                    <span className="grid size-14 place-items-center bg-emerald-200/10 text-emerald-200">
-                      <UserRound aria-hidden="true" className="size-6" />
-                    </span>
-                  )}
-                  <div>
-                    <CardTitle>{playerCharacter?.name ?? "Investigador"}</CardTitle>
-                    <CardDescription>Jugador: {playerCharacter?.playerName ?? "—"}</CardDescription>
-                  </div>
-                </CardHeader>
-              </Card>
-
               <section>
                 <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
                   <Users aria-hidden="true" className="size-5 text-emerald-200" />
                   Grupo de investigación ({players.length})
                 </h2>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {players.map((player) => (
-                    <Card className="border-white/10 bg-white/[0.03]" key={player.id}>
-                      <CardHeader className="flex-row items-center gap-3">
-                        {player.character?.photoUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            alt={`Retrato de ${player.character.name}`}
-                            className="size-10 rounded-full object-cover"
-                            src={player.character.photoUrl}
-                          />
-                        ) : (
-                          <span className="grid size-10 place-items-center bg-emerald-200/10 text-emerald-200">
-                            <UserRound aria-hidden="true" className="size-5" />
-                          </span>
-                        )}
-                        <div className="min-w-0">
-                          <CardTitle className="truncate">
-                            {player.character?.name ?? player.playerName}
-                          </CardTitle>
-                          <CardDescription>Jugador: {player.playerName}</CardDescription>
-                        </div>
-                      </CardHeader>
-                    </Card>
-                  ))}
-                </div>
+                {players.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Esperando a que se unan los investigadores.
+                  </p>
+                ) : (
+                  <InvestigatorGrid
+                    currentCharacterId={characterId}
+                    onSelect={setSelectedPlayer}
+                    players={players}
+                  />
+                )}
               </section>
 
-              {playerCharacter && (
-                <Button className="w-fit rounded-full" render={<Link href={`/characters/${playerCharacter.id}`} />} variant="outline">
-                  <BookOpen aria-hidden="true" />
-                  Ver ficha del personaje
-                </Button>
-              )}
             </>
           )}
 
-          {mode === "master" && selectedPlayer && (
-            <div
-              className="fixed inset-0 z-20 grid place-items-center bg-black/75 p-4"
-              onMouseDown={(event) => {
-                if (event.target === event.currentTarget) setSelectedPlayer(null);
-              }}
-            >
-              <section
-                aria-labelledby="character-detail-title"
-                aria-modal="true"
-                className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-white/15 bg-background p-6 shadow-2xl"
-                role="dialog"
-              >
-                <button
-                  aria-label="Cerrar ficha"
-                  className="absolute right-4 top-4 p-2 text-muted-foreground hover:text-foreground"
-                  onClick={() => setSelectedPlayer(null)}
-                  type="button"
-                >
-                  <X aria-hidden="true" className="size-5" />
-                </button>
-                <div className="mb-5 flex items-start justify-between gap-4 pt-12">
-                  <div className="min-w-0">
-                    <p className="text-xs uppercase tracking-[0.2em] text-emerald-200">
-                      Expediente del investigador
-                    </p>
-                    <h2 className="font-heading mt-2 text-3xl" id="character-detail-title">
-                      {selectedPlayer.character?.name ?? selectedPlayer.playerName}
-                    </h2>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      Jugador: {selectedPlayer.playerName}
-                    </p>
-                  </div>
-                  {selectedPlayer.character?.photoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      alt={`Retrato de ${selectedPlayer.character.name}`}
-                      className="size-20 shrink-0 border border-white/15 object-cover sm:size-24"
-                      src={selectedPlayer.character.photoUrl}
-                    />
-                  ) : (
-                    <span className="grid size-20 shrink-0 place-items-center border border-white/15 bg-card text-emerald-200 sm:size-24">
-                      <UserRound aria-hidden="true" className="size-8" />
-                    </span>
-                  )}
-                </div>
-                {selectedPlayer.character && (
-                  <>
-                    <CharacterProfileDetails character={selectedPlayer.character} compact />
-                    <CharacterSheetView sheet={selectedPlayer.character.sheet} compact />
-                  </>
-                )}
-                {!selectedPlayer.character && (
-                  <p className="mt-5 text-sm text-muted-foreground">
-                    No hay una ficha de personaje asociada.
-                  </p>
-                )}
-              </section>
-            </div>
-          )}
+          {selectedPlayer &&
+            (mode === "master" || selectedPlayer.characterId === characterId) && (
+              <CharacterDetailDialog
+                gameId={gameId}
+                isOwnCharacter={selectedPlayer.characterId === characterId}
+                key={selectedPlayer.id}
+                mode={mode}
+                onClose={() => setSelectedPlayer(null)}
+                onSaved={handleCharacterSaved}
+                player={selectedPlayer}
+              />
+            )}
 
           {mode === "master" && pendingAction && (
             <div
