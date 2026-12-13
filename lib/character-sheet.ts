@@ -30,6 +30,57 @@ export interface DiceRoll {
   total: number;
 }
 
+export type D100CheckOutcome = "fumble" | "failure" | "normal" | "hard" | "extreme" | "critical";
+export type D100LuckUpgradeOutcome = "normal" | "hard" | "extreme";
+
+const d100OutcomeRanks: Record<D100CheckOutcome, number> = {
+  fumble: 0,
+  failure: 1,
+  normal: 2,
+  hard: 3,
+  extreme: 4,
+  critical: 5,
+};
+
+const d100LuckUpgradeOutcomes: D100LuckUpgradeOutcome[] = ["normal", "hard", "extreme"];
+
+function getD100OutcomeThreshold(target: number, outcome: D100LuckUpgradeOutcome): number {
+  return outcome === "normal"
+    ? target
+    : outcome === "hard"
+      ? Math.floor(target / 2)
+      : Math.floor(target / 5);
+}
+
+export function classifyD100Check(roll: number, target: number): D100CheckOutcome {
+  if (roll === 1) return "critical";
+  if (roll === 100 || (target < 50 && roll >= 96)) return "fumble";
+  if (roll <= Math.floor(target / 5)) return "extreme";
+  if (roll <= Math.floor(target / 2)) return "hard";
+  if (roll <= target) return "normal";
+  return "failure";
+}
+
+export function getD100LuckUpgradeOutcomes(
+  currentOutcome: D100CheckOutcome,
+  target: number,
+): D100LuckUpgradeOutcome[] {
+  if (currentOutcome === "fumble" || currentOutcome === "critical") return [];
+  return d100LuckUpgradeOutcomes.filter(
+    (outcome) =>
+      d100OutcomeRanks[outcome] > d100OutcomeRanks[currentOutcome] &&
+      getD100OutcomeThreshold(target, outcome) >= 1,
+  );
+}
+
+export function getD100LuckCost(
+  roll: number,
+  target: number,
+  outcome: D100LuckUpgradeOutcome,
+): number {
+  return Math.max(0, roll - getD100OutcomeThreshold(target, outcome));
+}
+
 export interface CharacterAttribute {
   rolls: DiceRoll[];
   selectedRoll: number;

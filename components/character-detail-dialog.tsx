@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { UserRound, X } from "lucide-react";
+import { Pencil, PencilOff, UserRound, X } from "lucide-react";
 import { FormField, inputClassName } from "@/components/app-header";
 import { CharacterProfileDetails } from "@/components/character-profile-details";
 import { CharacterProfileFields } from "@/components/character-profile-fields";
@@ -60,6 +60,7 @@ export function CharacterDetailDialog({
   const [defaultSkills, setDefaultSkills] = useState<CharacterSkillDefinition[]>([]);
   const [defaultSkillsLoading, setDefaultSkillsLoading] = useState(false);
   const [defaultSkillsError, setDefaultSkillsError] = useState("");
+  const [attributesEditing, setAttributesEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -67,6 +68,7 @@ export function CharacterDetailDialog({
   const canEditText = mode === "player" && isOwnCharacter && Boolean(character);
   const canEditNumbers =
     Boolean(character && sheet) && (mode === "master" || isOwnCharacter);
+  const canEditAttributes = canEditNumbers && attributesEditing;
   const canSave = canEditText || canEditNumbers;
   const showCharacterDetails = mode === "master" || isOwnCharacter;
 
@@ -90,6 +92,10 @@ export function CharacterDetailDialog({
     setProfile((current) => ({ ...current, [field]: text }));
     setSaved(false);
     setError("");
+  }
+
+  function toggleAttributeEditing() {
+    setAttributesEditing((current) => !current);
   }
 
   async function saveChanges(event: FormEvent<HTMLFormElement>) {
@@ -158,6 +164,7 @@ export function CharacterDetailDialog({
     setProfile(getProfile(character));
     setSheet(character?.sheet ?? null);
     setSaved(false);
+    setAttributesEditing(false);
   }, [characterSnapshot, player.playerName]);
 
   useEffect(() => {
@@ -194,14 +201,39 @@ export function CharacterDetailDialog({
         className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-white/15 bg-background p-6 font-mono shadow-2xl"
         role="dialog"
       >
-        <button
-          aria-label="Cerrar ficha"
-          className="sticky top-0 z-10 ml-auto -mb-12 grid size-10 place-items-center bg-transparent text-muted-foreground hover:text-foreground"
-          onClick={onClose}
-          type="button"
-        >
-          <X aria-hidden="true" className="size-5" />
-        </button>
+        <div className="sticky top-0 z-10 ml-auto -mb-12 flex justify-end gap-1">
+          {canEditNumbers && (
+            <button
+              aria-label={
+                attributesEditing
+                  ? "Desactivar edición de características"
+                  : "Activar edición de características"
+              }
+              className="grid size-10 place-items-center bg-transparent text-muted-foreground hover:text-foreground"
+              onClick={toggleAttributeEditing}
+              title={
+                attributesEditing
+                  ? "Dejar las características en solo lectura"
+                  : "Editar características"
+              }
+              type="button"
+            >
+              {attributesEditing ? (
+                <Pencil aria-hidden="true" className="size-5" />
+              ) : (
+                <PencilOff aria-hidden="true" className="size-5" />
+              )}
+            </button>
+          )}
+          <button
+            aria-label="Cerrar ficha"
+            className="grid size-10 place-items-center bg-transparent text-muted-foreground hover:text-foreground"
+            onClick={onClose}
+            type="button"
+          >
+            <X aria-hidden="true" className="size-5" />
+          </button>
+        </div>
         <form className="grid gap-5" onSubmit={(event) => void saveChanges(event)}>
           <div className="flex items-start justify-between gap-4 pt-12">
             <div className="min-w-0 flex-1">
@@ -263,7 +295,8 @@ export function CharacterDetailDialog({
                 defaultSkills={defaultSkills}
                 defaultSkillsError={defaultSkillsError}
                 defaultSkillsLoading={defaultSkillsLoading}
-                onAttributeChange={canEditNumbers ? changeAttribute : undefined}
+                showSkillCheckDice={mode === "player" && isOwnCharacter}
+                onAttributeChange={canEditAttributes ? changeAttribute : undefined}
                 onCurrentChange={canEditNumbers ? changeCurrent : undefined}
                 sheet={sheet}
               />

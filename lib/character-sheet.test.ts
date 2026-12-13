@@ -3,6 +3,9 @@ import { test } from "node:test";
 import {
   generateCharacterSheet,
   generateCharacterSheetFromRolls,
+  classifyD100Check,
+  getD100LuckCost,
+  getD100LuckUpgradeOutcomes,
   updateCharacterSheet,
   type CharacterAttributeRolls,
 } from "./character-sheet.ts";
@@ -116,6 +119,33 @@ test("rejects manual characteristic rolls with invalid dice or modifiers", () =>
 test("rejects ages outside standard character creation limits", () => {
   assert.throws(() => generateCharacterSheet(14, () => 1), RangeError);
   assert.throws(() => generateCharacterSheet(91, () => 1), RangeError);
+});
+
+test("classifies D100 checks by Call of Cthulhu success level", () => {
+  assert.equal(classifyD100Check(1, 35), "critical");
+  assert.equal(classifyD100Check(7, 35), "extreme");
+  assert.equal(classifyD100Check(8, 35), "hard");
+  assert.equal(classifyD100Check(18, 35), "normal");
+  assert.equal(classifyD100Check(36, 35), "failure");
+  assert.equal(classifyD100Check(95, 49), "failure");
+  assert.equal(classifyD100Check(96, 49), "fumble");
+  assert.equal(classifyD100Check(99, 50), "failure");
+  assert.equal(classifyD100Check(100, 50), "fumble");
+});
+
+test("limits Luck upgrades to higher non-critical successes and calculates their cost", () => {
+  assert.deepEqual(getD100LuckUpgradeOutcomes("failure", 40), ["normal", "hard", "extreme"]);
+  assert.deepEqual(getD100LuckUpgradeOutcomes("normal", 40), ["hard", "extreme"]);
+  assert.deepEqual(getD100LuckUpgradeOutcomes("hard", 40), ["extreme"]);
+  assert.deepEqual(getD100LuckUpgradeOutcomes("extreme", 40), []);
+  assert.deepEqual(getD100LuckUpgradeOutcomes("critical", 40), []);
+  assert.deepEqual(getD100LuckUpgradeOutcomes("fumble", 40), []);
+  assert.deepEqual(getD100LuckUpgradeOutcomes("failure", 0), []);
+  assert.deepEqual(getD100LuckUpgradeOutcomes("failure", 4), ["normal", "hard"]);
+
+  assert.equal(getD100LuckCost(55, 40, "normal"), 15);
+  assert.equal(getD100LuckCost(55, 40, "hard"), 35);
+  assert.equal(getD100LuckCost(55, 40, "extreme"), 47);
 });
 
 test("recalculates derived values and keeps current counters within their new maxima", () => {

@@ -16,6 +16,7 @@ export interface DiceRollOption {
   multiplier?: number;
   rolls?: number;
   chooseHighest?: boolean;
+  contrast?: "default" | "document";
   onRoll?: (rolls: DiceRoll[]) => void;
   hideLabel?: boolean;
 }
@@ -70,6 +71,7 @@ export function DiceRoller({
 export function DieRollButton({
   count,
   chooseHighest = false,
+  contrast = "default",
   description,
   hideLabel = false,
   label,
@@ -85,6 +87,8 @@ export function DieRollButton({
   const [locked, setLocked] = useState(false);
   const [rollCount, setRollCount] = useState(0);
   const classes = sizeClasses[size];
+  const buttonColor = contrast === "document" ? "text-emerald-800" : "text-emerald-200";
+  const valueColor = contrast === "document" ? "text-zinc-950" : "text-foreground";
 
   function roll() {
     if (locked) return;
@@ -118,7 +122,7 @@ export function DieRollButton({
       )}
       <button
         aria-label={locked ? `${label}: ${value}, dado bloqueado` : `Tirar ${label}`}
-        className={`relative grid ${classes.button} ${styles.rollButton} shrink-0 place-items-center rounded-full text-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 disabled:cursor-not-allowed disabled:opacity-70`}
+        className={`relative grid ${classes.button} ${styles.rollButton} shrink-0 place-items-center rounded-full ${buttonColor} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 disabled:cursor-not-allowed disabled:opacity-70`}
         disabled={locked}
         onClick={roll}
         type="button"
@@ -131,7 +135,7 @@ export function DieRollButton({
         <span
           aria-atomic="true"
           aria-live="polite"
-          className={`relative font-mono font-bold text-foreground ${classes.value}`}
+          className={`relative font-mono font-bold ${valueColor} ${classes.value}`}
         >
           {value ?? "?"}
         </span>
