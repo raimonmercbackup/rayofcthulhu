@@ -1,7 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { campaigns, chapters, games } from "@/db/schema";
+import { campaigns, chapters, gamePlayers, games } from "@/db/schema";
 import {
   gameSchema,
   invalidJsonResponse,
@@ -53,15 +53,28 @@ export async function POST(request: Request) {
     }
   }
 
-  const [game] = await db
-    .insert(games)
-    .values({
-      id: crypto.randomUUID(),
-      campaignId: campaign.id,
-      chapterId: campaign.oneShot ? null : result.data.chapterId,
-      playedAt: new Date(),
-    })
-    .returning();
+  const gameId = crypto.randomUUID();
+  const [createdGames] = await db.batch([
+    db
+      .insert(games)
+      .values({
+        id: gameId,
+        campaignId: campaign.id,
+        chapterId: campaign.oneShot ? null : result.data.chapterId,
+        playedAt: new Date(),
+      })
+      .returning(),
+    db
+      .insert(gamePlayers)
+      .values({
+        id: crypto.randomUUID(),
+        gameId,
+        playerName: "Master",
+        role: "master",
+      })
+      .returning(),
+  ]);
+  const [game] = createdGames;
 
   return NextResponse.json({ game }, { status: 201 });
 }

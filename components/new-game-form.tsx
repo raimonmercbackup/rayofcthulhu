@@ -44,7 +44,7 @@ export function NewGameForm() {
           chapterId: selectedCampaign?.oneShot ? null : chapterId || null,
         }),
       });
-      router.push(`/games/${game.id}`);
+      router.push(`/games/${game.id}/master`);
     } catch (cause) {
       setError(errorMessage(cause));
       setSaving(false);

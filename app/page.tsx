@@ -2,9 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, Eye, X } from "lucide-react";
+import { ArrowDown, ArrowUpRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppHeader } from "@/components/app-header";
 import { inputClassName } from "@/components/app-header";
 
@@ -27,7 +26,7 @@ export default function Home() {
     <main className="relative min-h-screen overflow-hidden bg-background text-foreground">
       <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-6 sm:px-10 lg:px-12">
         <AppHeader />
-        <section className="grid flex-1 items-center gap-12 py-16 md:grid-cols-[1.2fr_0.8fr] md:py-24">
+        <section className="flex flex-1 items-center py-16 md:py-24">
           <div className="max-w-2xl">
             <p className="mb-6 font-mono text-xs tracking-[0.18em] text-emerald-200 uppercase">
               Archivo de investigación · Caso 001
@@ -35,7 +34,7 @@ export default function Home() {
             <h1 className="font-heading text-5xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-7xl">
               Prepara la partida.
               <br />
-              <span className="text-emerald-200">              Enfrenta lo desconocido.</span>
+              <span className="text-emerald-200">Enfrenta lo desconocido.</span>
             </h1>
             <p className="mt-7 max-w-lg text-base leading-7 text-muted-foreground sm:text-lg">
               Organiza campañas, comparte el código de tu partida y reúne a tus
@@ -71,30 +70,6 @@ export default function Home() {
             </div>
           </div>
 
-          <Card className="border-white/10 bg-white/[0.03] shadow-lg shadow-black/20">
-            <CardHeader className="border-b border-white/10 pb-5">
-              <p className="text-xs tracking-[0.2em] text-emerald-200 uppercase">
-                Documento recuperado · 17 de noviembre de 1936
-              </p>
-              <CardTitle className="font-heading mt-3 text-2xl">
-                El faro sigue encendido.
-              </CardTitle>
-              <p className="text-sm leading-6 text-muted-foreground">
-                Pero nadie recuerda haberlo construido.
-              </p>
-            </CardHeader>
-            <CardContent className="pt-5">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>Próximo paso</span>
-                <span className="text-foreground/80">Reúne a tus investigadores</span>
-              </div>
-              <div className="mt-4 h-px bg-white/10" />
-              <p className="mt-4 flex items-center gap-2 text-xs text-emerald-200">
-                <Eye aria-hidden="true" className="size-4" />
-                Sin cuentas. Solo tú y tu grupo.
-              </p>
-            </CardContent>
-          </Card>
         </section>
         <footer className="border-t border-white/10 py-5 text-xs text-muted-foreground">
           Ray of Cthulhu · Una herramienta para tus partidas de Call of Cthulhu.

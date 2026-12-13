@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { campaigns, chapters, characters, gamePlayers, games } from "@/db/schema";
@@ -40,6 +40,30 @@ export async function GET(
       character,
     })),
   });
+}
+
+export async function PATCH(
+  _request: Request,
+  { params }: { params: Promise<{ gameId: string }> },
+) {
+  const { gameId } = await params;
+  const [startedGame] = await db
+    .update(games)
+    .set({ startedAt: new Date() })
+    .where(and(eq(games.id, gameId), isNull(games.startedAt)))
+    .returning();
+
+  if (startedGame) {
+    return NextResponse.json({ game: startedGame });
+  }
+
+  const [game] = await db.select().from(games).where(eq(games.id, gameId)).limit(1);
+
+  if (!game) {
+    return NextResponse.json({ error: "No se encontró la partida." }, { status: 404 });
+  }
+
+  return NextResponse.json({ game });
 }
 
 export async function POST(

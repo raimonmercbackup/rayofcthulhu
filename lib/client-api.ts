@@ -6,13 +6,30 @@ export async function requestJson<T>(url: string, init?: RequestInit): Promise<T
       ...init?.headers,
     },
   });
-  const payload = (await response.json()) as T & { error?: string };
+  const body = await response.text();
+  let payload: unknown;
 
-  if (!response.ok) {
-    throw new Error(payload.error ?? "No se pudo completar la solicitud.");
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    if (!response.ok) {
+      throw new Error(`El servidor respondió con un error (${response.status}).`);
+    }
+    throw new Error("El servidor devolvió una respuesta vacía o no válida.");
   }
 
-  return payload;
+  if (!response.ok) {
+    const message =
+      typeof payload === "object" &&
+      payload !== null &&
+      "error" in payload &&
+      typeof payload.error === "string"
+        ? payload.error
+        : `No se pudo completar la solicitud (${response.status}).`;
+    throw new Error(message);
+  }
+
+  return payload as T;
 }
 
 export function errorMessage(error: unknown) {

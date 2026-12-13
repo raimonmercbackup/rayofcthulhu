@@ -29,6 +29,7 @@ export interface Game {
   campaignId: string;
   chapterId: string | null;
   playedAt: string;
+  startedAt: string | null;
   createdAt: string;
 }
 

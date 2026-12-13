@@ -22,8 +22,9 @@ npm run dev
 ## Datos de juego
 
 El modelo incluye campañas, capítulos, partidas, personajes y sus participantes.
-La fecha de juego se asigna automáticamente al crear la partida. Los retratos se
-redimensionan y se guardan en D1 como imágenes comprimidas.
+La fecha de juego se asigna automáticamente al crear la partida; el master puede
+iniciarla desde su vista. El ID se puede copiar desde las vistas de master y jugador.
+Los retratos se redimensionan y se guardan en D1 como imágenes comprimidas.
 Para conectar una base D1:
 
 1. Crea una base con `npx cf d1 create --name ray-of-cthulhu-db` y copia el ID.
@@ -49,9 +50,9 @@ Para conectar una base D1:
 - `/` — Crear partida o unirse con un ID.
 - `/new-game` y `/new-campaign` — Preparar sesiones y campañas.
 - `/campaigns` — Consultar campañas, capítulos y partidas.
-- `/games/<id>` — Sala para compartir el ID y ver quién se ha unido.
+- `/games/<id>` — Sala opcional de la partida.
 - `/games/<id>/choose-player` — Entrar como master o elegir/crear personaje.
-- `/games/<id>/master` — Vista del master.
+- `/games/<id>/master` — Vista del master; las partidas nuevas abren aquí y muestran quién se ha unido.
 - `/games/<id>/<character-id>` — Vista del jugador.
 - `/characters` y `/characters/<id>` — Consultar personajes y sus partidas.
 

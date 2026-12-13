@@ -121,22 +121,24 @@ export function GameJoin() {
     >
       {details && (
         <form className="grid max-w-2xl gap-5" onSubmit={submit}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button
-              className={`rounded-xl border p-4 text-left transition ${
-                role === "master"
-                  ? "border-emerald-200/50 bg-emerald-200/[0.08]"
-                  : "border-white/10 bg-white/[0.02] hover:border-white/20"
-              }`}
-              onClick={() => setRole("master")}
-              type="button"
-            >
-              <Eye aria-hidden="true" className="size-5 text-emerald-200" />
-              <span className="mt-3 block font-semibold">Soy master</span>
-              <span className="mt-1 block text-sm leading-5 text-muted-foreground">
-                Dirijo la historia y acompaño a los jugadores.
-              </span>
-            </button>
+          <div className={`grid gap-3 ${masterAlreadyJoined ? "" : "sm:grid-cols-2"}`}>
+            {!masterAlreadyJoined && (
+              <button
+                className={`rounded-xl border p-4 text-left transition ${
+                  role === "master"
+                    ? "border-emerald-200/50 bg-emerald-200/[0.08]"
+                    : "border-white/10 bg-white/[0.02] hover:border-white/20"
+                }`}
+                onClick={() => setRole("master")}
+                type="button"
+              >
+                <Eye aria-hidden="true" className="size-5 text-emerald-200" />
+                <span className="mt-3 block font-semibold">Soy master</span>
+                <span className="mt-1 block text-sm leading-5 text-muted-foreground">
+                  Dirijo la historia y acompaño a los jugadores.
+                </span>
+              </button>
+            )}
             <button
               className={`rounded-xl border p-4 text-left transition ${
                 role === "player"
@@ -165,11 +167,6 @@ export function GameJoin() {
                 required
                 value={masterName}
               />
-              {masterAlreadyJoined && (
-                <span className="text-xs text-amber-200">
-                  Ya hay un master en esta partida. No se puede añadir otro.
-                </span>
-              )}
             </FormField>
           ) : (
             <section className="grid gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
@@ -281,8 +278,8 @@ export function GameJoin() {
             >
               {saving ? "Entrando…" : role === "master" ? "Entrar como master" : "Unirme como jugador"}
             </Button>
-            <Button className="rounded-full" render={<Link href={`/games/${gameId}`} />} variant="outline">
-              Volver a la sala
+            <Button className="rounded-full" render={<Link href="/" />} variant="outline">
+              Volver al inicio
             </Button>
           </div>
         </form>
