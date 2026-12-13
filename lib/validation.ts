@@ -26,13 +26,21 @@ export const chapterSchema = z.object({
 export const characterSchema = z.object({
   name: textField("El nombre del personaje", 100),
   playerName: textField("El nombre del jugador", 100),
-  photoUrl: z.union([z.literal(""), z.string().url().max(2048)]).default(""),
+  photoUrl: z
+    .union([
+      z.literal(""),
+      z.string().url().max(2048),
+      z
+        .string()
+        .max(800_000)
+        .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/),
+    ])
+    .default(""),
 });
 
 export const gameSchema = z.object({
   campaignId: z.string().uuid(),
   chapterId: z.string().uuid().nullable().default(null),
-  playedAt: z.iso.datetime(),
 });
 
 export const joinGameSchema = z.object({

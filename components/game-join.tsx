@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormField, inputClassName, PageFrame } from "@/components/app-header";
 import { errorMessage, requestJson } from "@/lib/client-api";
+import { encodeCharacterPhoto } from "@/lib/image-upload";
 import type { Character, GameDetails, GamePlayer } from "@/lib/types";
 
 interface CharacterFields {
@@ -32,6 +33,7 @@ export function GameJoin() {
   const [masterName, setMasterName] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [photoLoading, setPhotoLoading] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -95,6 +97,21 @@ export function GameJoin() {
   }
 
   const masterAlreadyJoined = details?.players.some((player) => player.role === "master") ?? false;
+
+  async function selectPhoto(file: File | undefined) {
+    if (!file) return;
+
+    setError("");
+    setPhotoLoading(true);
+    try {
+      const photoUrl = await encodeCharacterPhoto(file);
+      setNewCharacter((current) => ({ ...current, photoUrl }));
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setPhotoLoading(false);
+    }
+  }
 
   return (
     <PageFrame
@@ -208,16 +225,39 @@ export function GameJoin() {
                       value={newCharacter.playerName}
                     />
                   </FormField>
-                  <FormField label="Foto (URL opcional)">
+                  <FormField label="Fotografía (opcional, máximo 5 MB)">
                     <input
                       className={inputClassName}
-                      onChange={(event) =>
-                        setNewCharacter((current) => ({ ...current, photoUrl: event.target.value }))
-                      }
-                      placeholder="https://…"
-                      type="url"
-                      value={newCharacter.photoUrl}
+                      accept="image/*"
+                      onChange={(event) => {
+                        const input = event.currentTarget;
+                        const file = input.files?.[0];
+                        input.value = "";
+                        void selectPhoto(file);
+                      }}
+                      type="file"
                     />
+                    {photoLoading && (
+                      <span className="text-xs text-muted-foreground">Preparando fotografía…</span>
+                    )}
+                    {newCharacter.photoUrl && (
+                      <div className="flex items-center gap-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          alt="Vista previa del personaje"
+                          className="size-16 object-cover"
+                          src={newCharacter.photoUrl}
+                        />
+                        <button
+                          onClick={() =>
+                            setNewCharacter((current) => ({ ...current, photoUrl: "" }))
+                          }
+                          type="button"
+                        >
+                          Quitar fotografía
+                        </button>
+                      </div>
+                    )}
                   </FormField>
                 </div>
               )}
@@ -236,7 +276,7 @@ export function GameJoin() {
           <div className="flex flex-wrap gap-3">
             <Button
               className="rounded-full bg-emerald-200 px-5 text-zinc-950 hover:bg-emerald-100"
-              disabled={saving || (role === "master" && masterAlreadyJoined)}
+              disabled={saving || photoLoading || (role === "master" && masterAlreadyJoined)}
               type="submit"
             >
               {saving ? "Entrando…" : role === "master" ? "Entrar como master" : "Unirme como jugador"}

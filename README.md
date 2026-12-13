@@ -22,6 +22,8 @@ npm run dev
 ## Datos de juego
 
 El modelo incluye campañas, capítulos, partidas, personajes y sus participantes.
+La fecha de juego se asigna automáticamente al crear la partida. Los retratos se
+redimensionan y se guardan en D1 como imágenes comprimidas.
 Para conectar una base D1:
 
 1. Crea una base con `npx cf d1 create --name ray-of-cthulhu-db` y copia el ID.

@@ -8,8 +8,13 @@ export function AppHeader() {
         <span className="grid size-9 place-items-center rounded-full border border-emerald-300/30 bg-emerald-300/10 text-emerald-200">
           <Eye aria-hidden="true" className="size-4" />
         </span>
-        <span className="text-sm font-semibold tracking-[0.18em] uppercase">
-          Ray of Cthulhu
+        <span className="grid gap-0.5">
+          <span className="text-sm font-semibold tracking-[0.18em] uppercase">
+            Ray of Cthulhu
+          </span>
+          <span className="hidden font-mono text-[0.6rem] tracking-[0.14em] text-muted-foreground uppercase sm:block">
+            Archivo de investigación · Est. 1936
+          </span>
         </span>
       </Link>
       <nav className="flex items-center gap-4 text-sm text-muted-foreground">
@@ -37,10 +42,6 @@ export function PageFrame({
 }) {
   return (
     <main className="relative min-h-screen overflow-hidden bg-background text-foreground">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,oklch(0.42_0.12_175/0.12),transparent_55%)]"
-      />
       <div className="relative mx-auto flex min-h-screen max-w-5xl flex-col px-6 py-6 sm:px-10">
         <AppHeader />
         <section className="flex-1 py-10 sm:py-14">

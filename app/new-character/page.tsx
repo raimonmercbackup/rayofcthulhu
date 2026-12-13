@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FormField, inputClassName, PageFrame } from "@/components/app-header";
 import { errorMessage, requestJson } from "@/lib/client-api";
+import { encodeCharacterPhoto } from "@/lib/image-upload";
 import type { Character } from "@/lib/types";
 
 export default function NewCharacterPage() {
@@ -15,6 +16,21 @@ export default function NewCharacterPage() {
   const [photoUrl, setPhotoUrl] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [photoLoading, setPhotoLoading] = useState(false);
+
+  async function selectPhoto(file: File | undefined) {
+    if (!file) return;
+
+    setError("");
+    setPhotoLoading(true);
+    try {
+      setPhotoUrl(await encodeCharacterPhoto(file));
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setPhotoLoading(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,23 +75,37 @@ export default function NewCharacterPage() {
             value={playerName}
           />
         </FormField>
-        <FormField label="Foto (URL opcional)">
+        <FormField label="Fotografía (opcional, máximo 5 MB)">
           <input
             className={inputClassName}
-            onChange={(event) => setPhotoUrl(event.target.value)}
-            placeholder="https://…"
-            type="url"
-            value={photoUrl}
+            accept="image/*"
+            onChange={(event) => {
+              const input = event.currentTarget;
+              const file = input.files?.[0];
+              input.value = "";
+              void selectPhoto(file);
+            }}
+            type="file"
           />
+          {photoLoading && <span className="text-xs text-muted-foreground">Preparando fotografía…</span>}
+          {photoUrl && (
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt="Vista previa del personaje" className="size-16 object-cover" src={photoUrl} />
+              <button onClick={() => setPhotoUrl("")} type="button">
+                Quitar fotografía
+              </button>
+            </div>
+          )}
         </FormField>
         {error && <p className="text-sm text-red-300">{error}</p>}
         <div className="flex gap-3">
           <Button
             className="rounded-full bg-emerald-200 px-5 text-zinc-950 hover:bg-emerald-100"
-            disabled={saving}
+            disabled={saving || photoLoading}
             type="submit"
           >
-            {saving ? "Guardando…" : "Guardar personaje"}
+            {photoLoading ? "Preparando foto…" : saving ? "Guardando…" : "Guardar personaje"}
           </Button>
           <Button className="rounded-full" render={<Link href="/characters" />} variant="outline">
             Cancelar

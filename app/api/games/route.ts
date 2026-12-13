@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       id: crypto.randomUUID(),
       campaignId: campaign.id,
       chapterId: campaign.oneShot ? null : result.data.chapterId,
-      playedAt: new Date(result.data.playedAt),
+      playedAt: new Date(),
     })
     .returning();
 

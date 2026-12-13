@@ -32,16 +32,19 @@ export default function CharacterDetailPage() {
     >
       {character && (
         <div className="grid gap-8">
-          <div className="flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-5">
+          <div className="document-surface relative flex items-center gap-4 rounded-md p-5 sm:p-7">
             {character.photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img alt="" className="size-16 rounded-full object-cover" src={character.photoUrl} />
             ) : (
-              <span className="grid size-16 place-items-center rounded-full bg-emerald-200/10 text-emerald-200">
+              <span className="document-mark grid size-16 place-items-center rounded-full">
                 <UserRound aria-hidden="true" className="size-7" />
               </span>
             )}
             <div>
+              <p className="mb-1 font-mono text-[0.65rem] tracking-[0.16em] text-emerald-200 uppercase">
+                Ficha de investigador · Archivo 01
+              </p>
               <p className="font-medium">{character.name}</p>
               <p className="mt-1 text-sm text-muted-foreground">Jugador: {character.playerName}</p>
               <p className="mt-1 text-xs text-muted-foreground">

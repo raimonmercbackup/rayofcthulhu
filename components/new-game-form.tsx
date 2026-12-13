@@ -13,7 +13,6 @@ export function NewGameForm() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [campaignId, setCampaignId] = useState("");
   const [chapterId, setChapterId] = useState("");
-  const [playedAt, setPlayedAt] = useState(new Date().toISOString().slice(0, 16));
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -43,7 +42,6 @@ export function NewGameForm() {
         body: JSON.stringify({
           campaignId,
           chapterId: selectedCampaign?.oneShot ? null : chapterId || null,
-          playedAt: new Date(playedAt).toISOString(),
         }),
       });
       router.push(`/games/${game.id}`);
@@ -55,7 +53,7 @@ export function NewGameForm() {
 
   return (
     <PageFrame
-      description="Elige una campaña y fija cuándo se reúne el grupo."
+      description="Elige una campaña. La fecha de la partida se registrará al crearla."
       eyebrow="Preparar sesión"
       title="Crear partida"
     >
@@ -74,12 +72,18 @@ export function NewGameForm() {
             <select
               className={inputClassName}
               onChange={(event) => {
-                setCampaignId(event.target.value);
+                const nextCampaignId = event.target.value;
+                if (nextCampaignId === "__create_campaign__") {
+                  router.push("/new-campaign");
+                  return;
+                }
+                setCampaignId(nextCampaignId);
                 setChapterId("");
               }}
               required
               value={campaignId}
             >
+              <option value="__create_campaign__">+ Crear nueva campaña…</option>
               {campaigns.map((campaign) => (
                 <option key={campaign.id} value={campaign.id}>
                   {campaign.name}{campaign.oneShot ? " · Partida única" : ""}
@@ -114,15 +118,6 @@ export function NewGameForm() {
               </span>
             </FormField>
           )}
-          <FormField label="Fecha y hora de juego">
-            <input
-              className={inputClassName}
-              onChange={(event) => setPlayedAt(event.target.value)}
-              required
-              type="datetime-local"
-              value={playedAt}
-            />
-          </FormField>
           {error && <p className="text-sm text-red-300">{error}</p>}
           <div className="flex flex-wrap gap-3">
             <Button

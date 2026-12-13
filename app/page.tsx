@@ -25,21 +25,17 @@ export default function Home() {
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-background text-foreground">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,oklch(0.42_0.12_175/0.18),transparent_55%)]"
-      />
       <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-6 sm:px-10 lg:px-12">
         <AppHeader />
         <section className="grid flex-1 items-center gap-12 py-16 md:grid-cols-[1.2fr_0.8fr] md:py-24">
           <div className="max-w-2xl">
-            <p className="mb-6 text-xs font-medium tracking-[0.3em] text-emerald-200 uppercase">
-              Tu mesa de juego, al otro lado de la niebla
+            <p className="mb-6 font-mono text-xs tracking-[0.18em] text-emerald-200 uppercase">
+              Archivo de investigación · Caso 001
             </p>
             <h1 className="font-heading text-5xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-7xl">
               Prepara la partida.
               <br />
-              <span className="text-emerald-200">Enfrenta lo desconocido.</span>
+              <span className="text-emerald-200">              Enfrenta lo desconocido.</span>
             </h1>
             <p className="mt-7 max-w-lg text-base leading-7 text-muted-foreground sm:text-lg">
               Organiza campañas, comparte el código de tu partida y reúne a tus
@@ -75,10 +71,10 @@ export default function Home() {
             </div>
           </div>
 
-          <Card className="border-white/10 bg-white/[0.03] shadow-2xl shadow-emerald-950/20">
+          <Card className="border-white/10 bg-white/[0.03] shadow-lg shadow-black/20">
             <CardHeader className="border-b border-white/10 pb-5">
               <p className="text-xs tracking-[0.2em] text-emerald-200 uppercase">
-                Archivo de la sociedad
+                Documento recuperado · 17 de noviembre de 1936
               </p>
               <CardTitle className="font-heading mt-3 text-2xl">
                 El faro sigue encendido.
