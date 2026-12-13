@@ -5,19 +5,29 @@ import {
   type CharacterCurrentKey,
   type CharacterSheet,
 } from "@/lib/character-sheet";
+import type { CharacterSkillDefinition } from "@/lib/character-skills";
 import { localizeSkillName, localizeSkillNote } from "@/lib/spanish-localization";
 
 export function CharacterSheetView({
   sheet,
   compact = false,
+  defaultSkills,
+  defaultSkillsError = "",
+  defaultSkillsLoading = false,
   onAttributeChange,
   onCurrentChange,
 }: {
   sheet: CharacterSheet | null;
   compact?: boolean;
+  defaultSkills?: readonly CharacterSkillDefinition[];
+  defaultSkillsError?: string;
+  defaultSkillsLoading?: boolean;
   onAttributeChange?: (key: CharacterAttributeKey, value: number) => void;
   onCurrentChange?: (key: CharacterCurrentKey, value: number) => void;
 }) {
+  const skillDefaults = defaultSkills ?? [];
+  const showDefaultSkills = defaultSkills !== undefined;
+
   if (!sheet) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -121,35 +131,72 @@ export function CharacterSheetView({
         <DerivedValue label="Build" value={String(sheet.derived.build)} />
       </section>
 
-      {sheet.skills?.length > 0 && (
+      {(sheet.skills?.length > 0 || showDefaultSkills) && (
         <section className="document-surface p-4 sm:p-5">
-          <div className="mb-4">
-            <h3 className={`${compact ? "font-mono" : "font-heading"} text-2xl`}>
-              Habilidades
-            </h3>
-            <p className="mt-1 text-sm text-black/65">
-              Se muestran las habilidades mejoradas; las demás conservan su valor base.
-            </p>
-          </div>
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {sheet.skills.map((skill) => (
-              <li
-                className="flex items-center justify-between gap-3 border border-black/15 bg-white/30 p-3"
-                key={`${skill.name}:${skill.specialization}`}
-              >
-                <span>
-                  {localizeSkillName(skill.name)}
-                  {skill.specialization ? ` (${skill.specialization})` : ""}
-                  <span className="mt-1 block text-xs text-black/60">
-                    Base {skill.baseValue}% · +{skill.occupationPoints} ocupación · +
-                    {skill.personalInterestPoints} interés
-                    {skill.notes ? ` · ${localizeSkillNote(skill.notes)}` : ""}
-                  </span>
-                </span>
-                <strong className="font-mono text-lg">{skill.value}%</strong>
-              </li>
-            ))}
-          </ul>
+          {sheet.skills?.length > 0 && (
+            <>
+              <div className="mb-4">
+                <h3 className={`${compact ? "font-mono" : "font-heading"} text-2xl`}>
+                  Habilidades mejoradas
+                </h3>
+                <p className="mt-1 text-sm text-black/65">
+                  Tus habilidades personalizadas aparecen primero.
+                </p>
+              </div>
+              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {sheet.skills.map((skill) => (
+                  <li
+                    className="flex items-center justify-between gap-3 border border-black/15 bg-white/30 p-3"
+                    key={`${skill.name}:${skill.specialization}`}
+                  >
+                    <span>
+                      {localizeSkillName(skill.name)}
+                      {skill.specialization ? ` (${skill.specialization})` : ""}
+                      <span className="mt-1 block text-xs text-black/60">
+                        Base {skill.baseValue}% · +{skill.occupationPoints} ocupación · +
+                        {skill.personalInterestPoints} interés
+                        {skill.notes ? ` · ${localizeSkillNote(skill.notes)}` : ""}
+                      </span>
+                    </span>
+                    <strong className="font-mono text-lg">{skill.value}%</strong>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {showDefaultSkills && (
+            <details className="mt-4 border-t border-black/15 pt-4">
+              <summary className="cursor-pointer font-semibold">
+                Valores base de todas las habilidades ({skillDefaults.length})
+              </summary>
+              {defaultSkillsLoading ? (
+                <p className="mt-3 text-sm text-black/65">Cargando valores base…</p>
+              ) : defaultSkillsError ? (
+                <p className="mt-3 text-sm text-red-700" role="alert">
+                  No se pudieron cargar los valores base: {defaultSkillsError}
+                </p>
+              ) : (
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {skillDefaults.map((skill) => (
+                    <li
+                      className="flex items-center justify-between gap-3 border border-black/15 bg-white/30 p-3"
+                      key={skill.name}
+                    >
+                      <span>
+                        {localizeSkillName(skill.name)}
+                        {skill.notes && (
+                          <span className="mt-1 block text-xs text-black/60">
+                            {localizeSkillNote(skill.notes)}
+                          </span>
+                        )}
+                      </span>
+                      <strong className="font-mono text-lg">{skill.baseValue}%</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </details>
+          )}
         </section>
       )}
     </div>

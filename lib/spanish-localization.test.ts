@@ -37,6 +37,9 @@ test("localizes profession labels and skill options without changing their ident
     restoreOccupationSkillOption("Informática o Uso de bibliotecas"),
     "Computer Use or Library Use",
   );
+  assert.equal(localizeOccupationSkillOption("skill:Fighting"), "Habilidad: Lucha");
+  assert.equal(restoreOccupationSkillOption("Habilidad: Lucha"), "skill:Fighting");
+  assert.equal(localizeOccupationSkillOption("Fighting"), "Grupo: Lucha");
 
   for (const occupation of occupations) {
     assert.equal(

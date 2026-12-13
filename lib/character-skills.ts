@@ -213,6 +213,7 @@ const groupAliases: Record<string, SkillGroup> = {
   "arts and crafts": "arts",
   fighting: "fighting",
   firearms: "firearms",
+  language: "language",
   lore: "lore",
   pilot: "pilot",
   science: "science",
@@ -271,6 +272,13 @@ export function getOccupationSkillOptions(
   const options = new Set<string>();
 
   for (const rawOption of occupation.skillOptions) {
+    const skillReference = /^skill:(.+)$/i.exec(rawOption.trim());
+    if (skillReference) {
+      const definition = getSkillDefinition(skillReference[1], availableSkills);
+      if (definition) options.add(definition.name);
+      continue;
+    }
+
     if (/Cthulhu Mythos/i.test(rawOption)) options.add("Cthulhu Mythos");
     if (isAnySkillPlaceholder(rawOption)) {
       for (const definition of availableSkills) options.add(definition.name);

@@ -5,11 +5,13 @@ import { Button } from "@/components/ui/button";
 import { FormField, inputClassName } from "@/components/app-header";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { OccupationDefinition } from "@/lib/occupations";
+import type { CharacterSkillDefinition } from "@/lib/character-skills";
 import {
   localizeCreditRatingDescription,
   localizeOccupationFormula,
   localizeOccupationName,
   localizeOccupationSkillOption,
+  localizeSkillName,
   restoreCreditRatingDescription,
   restoreOccupationFormula,
   restoreOccupationName,
@@ -27,7 +29,7 @@ interface OccupationForm {
   creditRatingMinimum: string;
   creditRatingMaximum: string;
   creditRatingDescription: string;
-  skillOptionsText: string;
+  skillOptions: string[];
 }
 
 const emptyForm: OccupationForm = {
@@ -37,12 +39,35 @@ const emptyForm: OccupationForm = {
   creditRatingMinimum: "0",
   creditRatingMaximum: "0",
   creditRatingDescription: "",
-  skillOptionsText: "",
+  skillOptions: [],
 };
+
+const selectableOccupationCategories = [
+  "arts and crafts",
+  "Fighting",
+  "Firearms",
+  "Language",
+  "Lore",
+  "Pilot",
+  "Science",
+  "Survival",
+  "One interpersonal skill",
+  "any field of study",
+  "any other skill",
+  "additional as academic, era or personal specialty",
+  "additional as field of study",
+  "additional as personal or era specialties",
+  "additional as personal or era specialty",
+  "additional as personal or trade specialty",
+  "additional as personal specialty",
+  "additional as personal specialty or specialist reading topic",
+] as const;
 
 export function OccupationsEditor() {
   const [occupations, setOccupations] = useState<OccupationRecord[]>([]);
+  const [availableSkills, setAvailableSkills] = useState<CharacterSkillDefinition[]>([]);
   const [form, setForm] = useState<OccupationForm>(emptyForm);
+  const [selectedSkillOption, setSelectedSkillOption] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -50,6 +75,7 @@ export function OccupationsEditor() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const hasSkillOption = form.skillOptions.length > 0;
   const visibleOccupations = occupations.filter((occupation) =>
     `${occupation.name} ${localizeOccupationName(occupation.name)}`
       .toLocaleLowerCase("es")
@@ -58,9 +84,14 @@ export function OccupationsEditor() {
 
   useEffect(() => {
     let active = true;
-    requestJson<{ occupations: OccupationRecord[] }>("/api/occupations")
-      .then(({ occupations: records }) => {
-        if (active) setOccupations(records);
+    Promise.all([
+      requestJson<{ occupations: OccupationRecord[] }>("/api/occupations"),
+      requestJson<{ skills: CharacterSkillDefinition[] }>("/api/skills"),
+    ])
+      .then(([{ occupations: records }, { skills }]) => {
+        if (!active) return;
+        setOccupations(records);
+        setAvailableSkills(skills);
       })
       .catch((cause: unknown) => {
         if (active) setError(errorMessage(cause));
@@ -76,6 +107,7 @@ export function OccupationsEditor() {
   function resetForm() {
     setForm(emptyForm);
     setEditingId(null);
+    setSelectedSkillOption("");
   }
 
   function startEditing(occupation: OccupationRecord) {
@@ -89,28 +121,44 @@ export function OccupationsEditor() {
       creditRatingDescription: creditRatingRange
         ? ""
         : localizeCreditRatingDescription(occupation.creditRating),
-      skillOptionsText: occupation.skillOptions
-        .map(localizeOccupationSkillOption)
-        .join("\n"),
+      skillOptions: [...occupation.skillOptions],
     });
+    setSelectedSkillOption("");
     setEditingId(occupation.id);
     setError("");
     setNotice("");
+  }
+
+  function addSkillOption() {
+    if (!selectedSkillOption || form.skillOptions.includes(selectedSkillOption)) return;
+    setForm((current) => ({
+      ...current,
+      skillOptions: [...current.skillOptions, selectedSkillOption],
+    }));
+    setSelectedSkillOption("");
+  }
+
+  function removeSkillOption(index: number) {
+    setForm((current) => ({
+      ...current,
+      skillOptions: current.skillOptions.filter((_, optionIndex) => optionIndex !== index),
+    }));
   }
 
   async function saveOccupation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setNotice("");
+    if (!hasSkillOption) {
+      setError("Añade al menos una habilidad o categoría.");
+      return;
+    }
     setSaving(true);
     const creditRating =
       form.creditRatingMode === "range"
         ? `${form.creditRatingMinimum}-${form.creditRatingMaximum}`
         : restoreCreditRatingDescription(form.creditRatingDescription.trim());
-    const skillOptions = form.skillOptionsText
-      .split(/\r?\n/)
-      .map((option) => option.trim())
-      .filter(Boolean)
+    const skillOptions = form.skillOptions
       .map(restoreOccupationSkillOption);
     if (
       form.creditRatingMode === "range" &&
@@ -279,18 +327,70 @@ export function OccupationsEditor() {
             value={form.skillPointsFormula}
           />
         </FormField>
-        <FormField label="Habilidades disponibles (una por línea)">
-          <textarea
-            className={`${inputClassName} min-h-40 resize-y`}
-            maxLength={2400}
-            onChange={(event) =>
-              setForm((current) => ({ ...current, skillOptionsText: event.target.value }))
-            }
-            placeholder={"Contabilidad\nHabilidad interpersonal\nCualquier otra habilidad"}
-            required
-            value={form.skillOptionsText}
-          />
-        </FormField>
+        <section className="grid gap-3">
+          <div>
+            <h3 className="text-sm font-medium">Habilidades disponibles</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Añade habilidades concretas o grupos y otras categorías.
+            </p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <select
+              aria-label="Selecciona una habilidad o categoría"
+              className={inputClassName}
+              onChange={(event) => setSelectedSkillOption(event.target.value)}
+              value={selectedSkillOption}
+            >
+              <option value="">Selecciona una habilidad o categoría</option>
+              <optgroup label="Habilidades">
+                {availableSkills.map((skill) => (
+                  <option key={skill.name} value={`skill:${skill.name}`}>
+                    {localizeSkillName(skill.name)}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Grupos y otras categorías">
+                {selectableOccupationCategories.map((option) => (
+                  <option key={option} value={option}>
+                    {localizeOccupationSkillOption(option)}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+            <Button
+              disabled={!selectedSkillOption || saving}
+              onClick={addSkillOption}
+              type="button"
+              variant="outline"
+            >
+              Añadir opción
+            </Button>
+          </div>
+          {hasSkillOption ? (
+            <ul className="grid gap-2">
+              {form.skillOptions.map((option, index) => (
+                <li
+                  className="flex items-center justify-between gap-3 border border-white/10 bg-white/[0.02] p-3"
+                  key={`${option}-${index}`}
+                >
+                  <span>{localizeOccupationSkillOption(option)}</span>
+                  <Button
+                    aria-label={`Quitar ${localizeOccupationSkillOption(option)}`}
+                    onClick={() => removeSkillOption(index)}
+                    type="button"
+                    variant="outline"
+                  >
+                    Quitar
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Aún no has añadido habilidades ni categorías.
+            </p>
+          )}
+        </section>
         {error && <p className="text-sm text-red-300" role="alert">{error}</p>}
         {notice && <p className="text-sm text-emerald-200" role="status">{notice}</p>}
         <div className="flex flex-wrap gap-3">
@@ -325,7 +425,7 @@ export function OccupationsEditor() {
               key={occupation.id}
             >
               <div className="min-w-0 flex-1">
-                <h3 className="font-medium">                {localizeOccupationName(occupation.name)}</h3>
+                <h3 className="font-medium">{localizeOccupationName(occupation.name)}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {localizeOccupationFormula(occupation.skillPointsFormula)} · Crédito{" "}
                   {localizeCreditRatingDescription(occupation.creditRating)}

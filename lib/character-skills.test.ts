@@ -200,3 +200,16 @@ test("allows the occultist's Cthulhu Mythos exception only up to ten percent", (
     /10%/,
   );
 });
+
+test("resolves selectable skill references separately from skill-group categories", () => {
+  const occupation = {
+    ...occupations[0],
+    skillOptions: ["skill:Fighting", "Language"],
+  };
+  const options = getOccupationSkillOptions(occupation);
+
+  assert.ok(options.includes("Fighting"));
+  assert.ok(options.includes("Language (Latin)"));
+  assert.ok(options.includes("Language (Own)"));
+  assert.ok(!options.includes("Brawl"));
+});

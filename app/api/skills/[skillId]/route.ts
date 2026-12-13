@@ -13,16 +13,28 @@ function replaceSkillReference(
   previousName: string,
   nextName: string,
 ): string[] {
-  return options.map((option) =>
-    option
+  return options.map((option) => {
+    const skillReference = /^skill:(.+)$/i.exec(option.trim());
+    if (skillReference) {
+      return skillReference[1].trim().toLowerCase() === previousName.toLowerCase()
+        ? `skill:${nextName}`
+        : option;
+    }
+
+    return option
       .split(/\s+or\s+/i)
       .map((item) => (item.trim().toLowerCase() === previousName.toLowerCase() ? nextName : item))
-      .join(" or "),
-  );
+      .join(" or ");
+  });
 }
 
 function removeSkillReference(options: string[], name: string): string[] {
   return options.flatMap((option) => {
+    const skillReference = /^skill:(.+)$/i.exec(option.trim());
+    if (skillReference) {
+      return skillReference[1].trim().toLowerCase() === name.toLowerCase() ? [] : [option];
+    }
+
     const remaining = option
       .split(/\s+or\s+/i)
       .map((item) => item.trim())

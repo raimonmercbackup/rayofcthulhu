@@ -163,9 +163,18 @@ const creditRatingDescriptionTranslations: Record<string, string> = {
 };
 
 const occupationOptionTranslations: Record<string, string> = {
+  "Art/Craft": "Grupo: Arte y oficio",
+  "arts and crafts": "Grupo de artes y oficios",
   "Elecronic or Electrical Repair": "Electrónica o Reparación eléctrica",
+  Fighting: "Grupo: Lucha",
+  Firearms: "Grupo: Armas de fuego",
   "History or Natual World": "Historia o Mundo natural",
+  Language: "Grupo: Idiomas",
+  Lore: "Grupo: Conocimiento",
   "One interpersonal skill": "Una habilidad interpersonal",
+  Pilot: "Grupo: Pilotaje",
+  Science: "Grupo: Ciencia",
+  Survival: "Grupo: Supervivencia",
   "interpersonal skill": "Habilidad interpersonal",
   "additional as a personal or era specialty":
     "Especialidad personal o de época adicional",
@@ -248,6 +257,9 @@ export function restoreOccupationFormula(formula: string) {
 }
 
 export function localizeOccupationSkillOption(option: string) {
+  const skillReference = /^skill:(.+)$/i.exec(option.trim());
+  if (skillReference) return `Habilidad: ${localizeSkillName(skillReference[1])}`;
+
   const translated = occupationOptionTranslations[option];
   if (translated) return translated;
 
@@ -261,6 +273,9 @@ export function restoreOccupationSkillOption(option: string) {
   const normalized = option.trim().toLocaleLowerCase("es");
   const exactMatch = reverseOccupationOptions.get(normalized);
   if (exactMatch) return exactMatch;
+
+  const skillReference = /^habilidad:\s*(.+)$/i.exec(option.trim());
+  if (skillReference) return `skill:${restoreSkillName(skillReference[1])}`;
 
   return option
     .split(/\s+o\s+/i)

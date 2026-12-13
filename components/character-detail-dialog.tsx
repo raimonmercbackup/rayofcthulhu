@@ -14,6 +14,7 @@ import {
   type CharacterCurrentKey,
   type CharacterSheet,
 } from "@/lib/character-sheet";
+import type { CharacterSkillDefinition } from "@/lib/character-skills";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { Character, CharacterProfile, GamePlayer } from "@/lib/types";
 
@@ -56,6 +57,9 @@ export function CharacterDetailDialog({
   const [name, setName] = useState(character?.name ?? player.playerName);
   const [profile, setProfile] = useState<CharacterProfile>(() => getProfile(character));
   const [sheet, setSheet] = useState<CharacterSheet | null>(() => character?.sheet ?? null);
+  const [defaultSkills, setDefaultSkills] = useState<CharacterSkillDefinition[]>([]);
+  const [defaultSkillsLoading, setDefaultSkillsLoading] = useState(false);
+  const [defaultSkillsError, setDefaultSkillsError] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -65,13 +69,6 @@ export function CharacterDetailDialog({
     Boolean(character && sheet) && (mode === "master" || isOwnCharacter);
   const canSave = canEditText || canEditNumbers;
   const showCharacterDetails = mode === "master" || isOwnCharacter;
-
-  useEffect(() => {
-    setName(character?.name ?? player.playerName);
-    setProfile(getProfile(character));
-    setSheet(character?.sheet ?? null);
-    setSaved(false);
-  }, [characterSnapshot, player.playerName]);
 
   function changeAttribute(key: CharacterAttributeKey, value: number) {
     setSheet((current) =>
@@ -156,6 +153,34 @@ export function CharacterDetailDialog({
     }
   }
 
+  useEffect(() => {
+    setName(character?.name ?? player.playerName);
+    setProfile(getProfile(character));
+    setSheet(character?.sheet ?? null);
+    setSaved(false);
+  }, [characterSnapshot, player.playerName]);
+
+  useEffect(() => {
+    if (!character?.sheet || !showCharacterDetails) return;
+    let active = true;
+    setDefaultSkills([]);
+    setDefaultSkillsError("");
+    setDefaultSkillsLoading(true);
+    requestJson<{ skills: CharacterSkillDefinition[] }>("/api/skills")
+      .then(({ skills }) => {
+        if (active) setDefaultSkills(skills);
+      })
+      .catch((cause: unknown) => {
+        if (active) setDefaultSkillsError(errorMessage(cause));
+      })
+      .finally(() => {
+        if (active) setDefaultSkillsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [characterSnapshot, showCharacterDetails]);
+
   return (
     <div
       className="fixed inset-0 z-20 grid place-items-center bg-black/75 p-4"
@@ -235,6 +260,9 @@ export function CharacterDetailDialog({
               )}
               <CharacterSheetView
                 compact
+                defaultSkills={defaultSkills}
+                defaultSkillsError={defaultSkillsError}
+                defaultSkillsLoading={defaultSkillsLoading}
                 onAttributeChange={canEditNumbers ? changeAttribute : undefined}
                 onCurrentChange={canEditNumbers ? changeCurrent : undefined}
                 sheet={sheet}

@@ -25,6 +25,7 @@ type DiceSize = "sm" | "md" | "lg" | "xl";
 export const standardDice: DiceRollOption[] = [
   { id: "d4", label: "D4", count: 1, sides: 4 },
   { id: "d6", label: "D6", count: 1, sides: 6 },
+  { id: "3d6", label: "3D6", count: 3, sides: 6 },
   { id: "d8", label: "D8", count: 1, sides: 8 },
   { id: "d10", label: "D10", count: 1, sides: 10 },
   { id: "d12", label: "D12", count: 1, sides: 12 },

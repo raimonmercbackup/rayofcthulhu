@@ -6,7 +6,6 @@ import { ArrowDown, ArrowUpRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppHeader } from "@/components/app-header";
 import { inputClassName } from "@/components/app-header";
-import { DiceRoller } from "@/components/dice-roller";
 
 export default function Home() {
   const [joinOpen, setJoinOpen] = useState(false);
@@ -27,7 +26,6 @@ export default function Home() {
     <main className="relative min-h-screen overflow-hidden bg-background text-foreground">
       <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-6 sm:px-10 lg:px-12">
         <AppHeader />
-        <DiceRoller className="mt-4" />
         <section className="flex flex-1 items-center py-16 md:py-24">
           <div className="max-w-2xl">
             <p className="mb-6 font-mono text-xs tracking-[0.18em] text-emerald-200 uppercase">
