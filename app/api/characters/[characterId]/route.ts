@@ -100,3 +100,20 @@ export async function PATCH(
 
   return NextResponse.json({ character });
 }
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ characterId: string }> },
+) {
+  const { characterId } = await params;
+  const [deletedCharacter] = await db
+    .delete(characters)
+    .where(eq(characters.id, characterId))
+    .returning({ id: characters.id });
+
+  if (!deletedCharacter) {
+    return NextResponse.json({ error: "No se encontró el personaje." }, { status: 404 });
+  }
+
+  return NextResponse.json({ deleted: true });
+}

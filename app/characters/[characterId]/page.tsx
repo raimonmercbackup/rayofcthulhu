@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { CalendarDays, UserRound } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { CalendarDays, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormField, inputClassName, PageFrame } from "@/components/app-header";
@@ -20,13 +20,16 @@ import type { Character, CharacterProfile, Game } from "@/lib/types";
 
 export default function CharacterDetailPage() {
   const { characterId } = useParams<{ characterId: string }>();
+  const router = useRouter();
   const [character, setCharacter] = useState<Character | null>(null);
   const [games, setGames] = useState<Game[]>([]);
   const [draft, setDraft] = useState<Character | null>(null);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const [saveError, setSaveError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -165,6 +168,27 @@ export default function CharacterDetailPage() {
     }
   }
 
+  async function deleteCharacter() {
+    if (!character || deleting || saving) return;
+    const confirmed = window.confirm(
+      `¿Seguro que quieres borrar a ${character.name}? Se eliminarán el personaje y su imagen. ` +
+        "Se quitará su referencia de las partidas, pero se conservará el historial de estas.",
+    );
+    if (!confirmed) return;
+
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await requestJson<{ deleted: boolean }>(`/api/characters/${character.id}`, {
+        method: "DELETE",
+      });
+      router.push("/characters");
+    } catch (cause) {
+      setDeleteError(errorMessage(cause));
+      setDeleting(false);
+    }
+  }
+
   return (
     <PageFrame
       description={character ? `Jugador: ${character.playerName}` : ""}
@@ -183,9 +207,24 @@ export default function CharacterDetailPage() {
             >
               {editing ? "Cancelar edición" : "Editar personaje"}
             </Button>
+            <Button
+              className="rounded-full"
+              disabled={saving || deleting}
+              onClick={() => void deleteCharacter()}
+              type="button"
+              variant="destructive"
+            >
+              <Trash2 aria-hidden="true" />
+              {deleting ? "Borrando…" : "Borrar personaje"}
+            </Button>
             {saved && (
               <p aria-live="polite" className="text-sm text-emerald-200" role="status">
                 Ficha actualizada.
+              </p>
+            )}
+            {deleteError && (
+              <p aria-live="polite" className="text-sm text-red-300" role="alert">
+                {deleteError}
               </p>
             )}
           </div>
