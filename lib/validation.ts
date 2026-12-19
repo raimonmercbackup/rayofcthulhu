@@ -3,6 +3,18 @@ import { z } from "zod";
 const textField = (label: string, maximum = 120) =>
   z.string().trim().min(1, `${label} es obligatorio.`).max(maximum);
 const optionalTextField = (maximum = 2000) => z.string().trim().max(maximum).default("");
+const campaignPhotoDataSchema = z
+  .string()
+  .max(800_000)
+  .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/);
+
+export const campaignPhotoSchema = z
+  .object({ imageData: campaignPhotoDataSchema })
+  .strict();
+
+export const campaignPhotoVisibilitySchema = z
+  .object({ revealed: z.boolean() })
+  .strict();
 
 const characterDiceRollSchema = z
   .object({
@@ -31,6 +43,7 @@ export const campaignSchema = z.object({
   name: textField("El nombre de la campaña", 100),
   description: z.string().trim().max(2000).default(""),
   oneShot: z.boolean(),
+  photos: z.array(campaignPhotoSchema).max(10).default([]),
   chapters: z
     .array(
       z.object({

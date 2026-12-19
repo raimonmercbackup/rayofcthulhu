@@ -1,7 +1,7 @@
 import { desc } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { campaigns, chapters } from "@/db/schema";
+import { campaignPhotos, campaigns, chapters } from "@/db/schema";
 import {
   campaignSchema,
   invalidJsonResponse,
@@ -42,11 +42,29 @@ export async function POST(request: Request) {
   }
 
   const id = crypto.randomUUID();
-  const { chapters: chapterInputs, ...campaignInput } = result.data;
+  const {
+    chapters: chapterInputs,
+    photos: photoInputs,
+    ...campaignInput
+  } = result.data;
   const [campaign] = await db
     .insert(campaigns)
     .values({ ...campaignInput, id })
     .returning();
+
+  const createdPhotos =
+    photoInputs.length > 0
+      ? await db
+          .insert(campaignPhotos)
+          .values(
+            photoInputs.map((photo) => ({
+              ...photo,
+              campaignId: id,
+              id: crypto.randomUUID(),
+            })),
+          )
+          .returning()
+      : [];
 
   const createdChapters =
     chapterInputs.length > 0
@@ -62,7 +80,8 @@ export async function POST(request: Request) {
           .returning()
       : [];
 
-  return NextResponse.json({ campaign: { ...campaign, chapters: createdChapters } }, {
-    status: 201,
-  });
+  return NextResponse.json(
+    { campaign: { ...campaign, chapters: createdChapters, photos: createdPhotos } },
+    { status: 201 },
+  );
 }

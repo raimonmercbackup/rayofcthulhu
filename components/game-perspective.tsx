@@ -2,14 +2,23 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { Check, Copy, Play, Users } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Image as ImageIcon,
+  Play,
+  Users,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
 import { CharacterDetailDialog } from "@/components/character-detail-dialog";
 import { InvestigatorGrid } from "@/components/investigator-grid";
 import { errorMessage, requestJson } from "@/lib/client-api";
-import type { Character, GameDetails, GamePlayer } from "@/lib/types";
+import type { CampaignPhoto, Character, GameDetails, GamePlayer } from "@/lib/types";
 
 type PendingGameAction =
   | { type: "start" }
@@ -29,12 +38,18 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
   const [selectedPlayer, setSelectedPlayer] = useState<GamePlayer | null>(null);
   const [actionPending, setActionPending] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const [mediaPhotos, setMediaPhotos] = useState<CampaignPhoto[]>([]);
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaError, setMediaError] = useState("");
+  const [visibilityPending, setVisibilityPending] = useState<string | null>(null);
 
   const playerCharacter =
     mode === "player"
       ? details?.players.find((player) => player.characterId === characterId)?.character
       : null;
   const players = details?.players.filter((player) => player.role === "player") ?? [];
+  const campaignId = details?.game.campaignId;
 
   const notify = useCallback((message: string) => {
     setAnnouncement(message);
@@ -54,6 +69,34 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
       window.setTimeout(() => setCopied(null), 1800);
     } catch {
       setActionError("No se pudo copiar. Selecciona y copia el texto manualmente.");
+    }
+  }
+
+  async function openMedia() {
+    setMediaOpen(true);
+    setMediaLoading(true);
+    setMediaError("");
+  }
+
+  async function togglePhotoVisibility(photo: CampaignPhoto) {
+    if (!details || visibilityPending) return;
+    setVisibilityPending(photo.id);
+    setMediaError("");
+    try {
+      const { photo: updatedPhoto } = await requestJson<{ photo: CampaignPhoto }>(
+        `/api/campaigns/${details.game.campaignId}/photos/${photo.id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ revealed: !photo.revealed }),
+        },
+      );
+      setMediaPhotos((current) =>
+        current.map((item) => (item.id === updatedPhoto.id ? updatedPhoto : item)),
+      );
+    } catch (cause) {
+      setMediaError(errorMessage(cause));
+    } finally {
+      setVisibilityPending(null);
     }
   }
 
@@ -201,18 +244,56 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
   }, [gameId, mode, notify]);
 
   useEffect(() => {
-    if (!pendingAction && !selectedPlayer) return;
+    if (!mediaOpen || !campaignId) return;
+
+    let active = true;
+    let timeoutId: number | undefined;
+
+    async function loadMedia() {
+      try {
+        const audience = mode === "master" ? "?audience=master" : "";
+        const { photos } = await requestJson<{ photos: CampaignPhoto[] }>(
+          `/api/campaigns/${campaignId}/photos${audience}`,
+        );
+        if (active) {
+          setMediaPhotos(photos);
+          setMediaError("");
+        }
+      } catch (cause) {
+        if (active) setMediaError(errorMessage(cause));
+      } finally {
+        if (active) {
+          setMediaLoading(false);
+          if (mode === "player") {
+            timeoutId = window.setTimeout(() => void loadMedia(), 2500);
+          }
+        }
+      }
+    }
+
+    setMediaLoading(true);
+    void loadMedia();
+
+    return () => {
+      active = false;
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, [campaignId, mediaOpen, mode]);
+
+  useEffect(() => {
+    if (!pendingAction && !selectedPlayer && !mediaOpen) return;
 
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setPendingAction(null);
         setSelectedPlayer(null);
+        setMediaOpen(false);
       }
     }
 
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [pendingAction, selectedPlayer]);
+  }, [mediaOpen, pendingAction, selectedPlayer]);
 
   const confirmationTitle =
     pendingAction?.type === "start"
@@ -257,6 +338,18 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
     >
       {details && (
         <div className="grid gap-8">
+          <div className="flex justify-end">
+            <Button
+              className="rounded-full"
+              onClick={() => void openMedia()}
+              type="button"
+              variant="outline"
+            >
+              <ImageIcon aria-hidden="true" />
+              Media
+            </Button>
+          </div>
+
           {announcement && (
             <p
               aria-live="polite"
@@ -423,6 +516,83 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
                 player={selectedPlayer}
               />
             )}
+
+          {mediaOpen && (
+            <div
+              className="fixed inset-0 z-40 grid place-items-center bg-black/80 p-4"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setMediaOpen(false);
+              }}
+            >
+              <section
+                aria-labelledby="campaign-media-title"
+                aria-modal="true"
+                aria-busy={mediaLoading}
+                className="max-h-[90vh] w-full max-w-5xl overflow-y-auto border border-white/15 bg-background p-5 shadow-2xl sm:p-7"
+                role="dialog"
+              >
+                <div className="mb-5 flex items-center justify-between gap-4">
+                  <h2 className="font-heading text-2xl" id="campaign-media-title">Media</h2>
+                  <Button
+                    aria-label="Cerrar Media"
+                    onClick={() => setMediaOpen(false)}
+                    size="icon"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <X aria-hidden="true" />
+                  </Button>
+                </div>
+                {mediaLoading ? (
+                  <p className="text-sm text-muted-foreground">Cargando imágenes…</p>
+                ) : mediaError && mediaPhotos.length === 0 ? (
+                  <p className="text-sm text-red-300" role="alert">{mediaError}</p>
+                ) : mediaPhotos.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {mode === "player"
+                      ? "El master aún no ha revelado imágenes."
+                      : "Esta campaña aún no tiene imágenes."}
+                  </p>
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {mediaPhotos.map((photo, index) => (
+                      <figure className="relative" key={photo.id}>
+                        <img
+                          alt={`Imagen ${index + 1} de la campaña`}
+                          className="max-h-[65vh] w-full rounded-lg border border-white/10 object-contain"
+                          src={photo.imageData}
+                        />
+                        {mode === "master" && (
+                          <Button
+                            aria-label={
+                              photo.revealed
+                                ? `Ocultar imagen ${index + 1} a los jugadores`
+                                : `Revelar imagen ${index + 1} a los jugadores`
+                            }
+                            className="absolute right-2 top-2 bg-black/75"
+                            disabled={visibilityPending !== null}
+                            onClick={() => void togglePhotoVisibility(photo)}
+                            size="icon"
+                            type="button"
+                            variant="outline"
+                          >
+                            {photo.revealed ? (
+                              <Eye aria-hidden="true" />
+                            ) : (
+                              <EyeOff aria-hidden="true" />
+                            )}
+                          </Button>
+                        )}
+                      </figure>
+                    ))}
+                  </div>
+                )}
+                {mediaError && !mediaLoading && mediaPhotos.length > 0 && (
+                  <p className="mt-4 text-sm text-red-300" role="alert">{mediaError}</p>
+                )}
+              </section>
+            </div>
+          )}
 
           {mode === "master" && pendingAction && (
             <div

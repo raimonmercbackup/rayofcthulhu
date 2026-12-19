@@ -64,6 +64,20 @@
       "when": 1797197513605,
       "tag": "0008_spotty_quentin_quire",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797675541594,
+      "tag": "0009_gifted_purifiers",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797676322399,
+      "tag": "0010_heavy_zeigeist",
+      "breakpoints": true
     }
   ]
 }

@@ -1,8 +1,7 @@
 const maxUploadBytes = 5 * 1024 * 1024;
 const maxStoredDataUrlLength = 800_000;
-const maxImageDimension = 512;
 
-export async function encodeCharacterPhoto(file: File) {
+async function encodeImage(file: File, maxImageDimension: number) {
   if (!file.type.startsWith("image/")) {
     throw new Error("Selecciona un archivo de imagen.");
   }
@@ -34,4 +33,12 @@ export async function encodeCharacterPhoto(file: File) {
   }
 
   return dataUrl;
+}
+
+export function encodeCharacterPhoto(file: File) {
+  return encodeImage(file, 512);
+}
+
+export function encodeCampaignPhoto(file: File) {
+  return encodeImage(file, 1024);
 }

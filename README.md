@@ -22,6 +22,8 @@ npm run dev
 ## Datos de juego
 
 El modelo incluye campañas, capítulos, partidas, personajes y sus participantes.
+Las campañas pueden guardar hasta 10 imágenes; se pueden añadir y eliminar al crear
+o editar una campaña, y consultar desde Media en la vista de partida.
 La fecha de juego se asigna automáticamente al crear la partida. El master puede
 retirar jugadores antes de iniciarla, consultar sus fichas durante la partida y
 marcarla como finalizada. El ID y el enlace para unirse están disponibles en su vista.

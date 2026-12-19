@@ -4,11 +4,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowUpRight, CalendarDays, Plus } from "lucide-react";
+import { CampaignPhotoManager } from "@/components/campaign-photo-manager";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormField, inputClassName, PageFrame } from "@/components/app-header";
 import { errorMessage, requestJson } from "@/lib/client-api";
-import type { Campaign, Game } from "@/lib/types";
+import type { Campaign, CampaignPhoto, Game } from "@/lib/types";
 
 type CampaignDraft = Pick<Campaign, "name" | "description" | "oneShot">;
 
@@ -19,6 +20,8 @@ export default function CampaignDetailPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saveError, setSaveError] = useState("");
+  const [photosError, setPhotosError] = useState("");
+  const [photos, setPhotos] = useState<CampaignPhoto[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -46,6 +49,27 @@ export default function CampaignDetailPage() {
     return () => {
       active = false;
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, [campaignId]);
+
+  useEffect(() => {
+    let active = true;
+
+    requestJson<{ photos: CampaignPhoto[] }>(
+      `/api/campaigns/${campaignId}/photos?audience=master`,
+    )
+      .then(({ photos: records }) => {
+        if (active) {
+          setPhotos(records);
+          setPhotosError("");
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) setPhotosError(errorMessage(cause));
+      });
+
+    return () => {
+      active = false;
     };
   }, [campaignId]);
 
@@ -85,6 +109,22 @@ export default function CampaignDetailPage() {
     }
   }
 
+  async function addPhoto(imageData: string) {
+    const { photo } = await requestJson<{ photo: CampaignPhoto }>(
+      `/api/campaigns/${campaignId}/photos`,
+      { method: "POST", body: JSON.stringify({ imageData }) },
+    );
+    setPhotos((current) => [...current, photo]);
+  }
+
+  async function deletePhoto(photo: CampaignPhoto) {
+    await requestJson<{ deleted: boolean }>(
+      `/api/campaigns/${campaignId}/photos/${photo.id}`,
+      { method: "DELETE" },
+    );
+    setPhotos((current) => current.filter((item) => item.id !== photo.id));
+  }
+
   return (
     <PageFrame
       description={campaign?.description || "La historia espera a sus investigadores."}
@@ -93,6 +133,13 @@ export default function CampaignDetailPage() {
     >
       {campaign && (
         <div className="grid gap-10">
+          <CampaignPhotoManager
+            onAdd={addPhoto}
+            onDelete={deletePhoto}
+            photos={photos}
+          />
+          {photosError && <p className="text-sm text-red-300">{photosError}</p>}
+
           <div className="flex flex-wrap gap-3">
             <Button
               className="rounded-full bg-emerald-200 text-zinc-950 hover:bg-emerald-100"

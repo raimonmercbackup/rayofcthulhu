@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CampaignPhotoManager } from "@/components/campaign-photo-manager";
 import { FormField, inputClassName, PageFrame } from "@/components/app-header";
 import { errorMessage, requestJson } from "@/lib/client-api";
-import type { Campaign } from "@/lib/types";
+import type { Campaign, CampaignPhoto } from "@/lib/types";
 
 interface ChapterInput {
   name: string;
@@ -20,6 +21,7 @@ export default function NewCampaignPage() {
   const [description, setDescription] = useState("");
   const [oneShot, setOneShot] = useState(false);
   const [chapters, setChapters] = useState<ChapterInput[]>([]);
+  const [photos, setPhotos] = useState<CampaignPhoto[]>([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -29,6 +31,19 @@ export default function NewCampaignPage() {
         current === index ? { ...chapter, ...patch } : chapter,
       ),
     );
+  }
+
+  function addPhoto(imageData: string) {
+    setPhotos((previous) => [
+      ...previous,
+      {
+        id: crypto.randomUUID(),
+        campaignId: "",
+        imageData,
+        revealed: false,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -42,6 +57,7 @@ export default function NewCampaignPage() {
           name,
           description,
           oneShot,
+          photos: photos.map(({ imageData }) => ({ imageData })),
           chapters: oneShot ? [] : chapters.filter((chapter) => chapter.name.trim()),
         }),
       });
@@ -146,6 +162,15 @@ export default function NewCampaignPage() {
             ))}
           </section>
         )}
+
+        <CampaignPhotoManager
+          onAdd={addPhoto}
+          onDelete={(photo) =>
+            setPhotos((previous) => previous.filter((item) => item.id !== photo.id))
+          }
+          photos={photos}
+          disabled={saving}
+        />
 
         {error && <p className="text-sm text-red-300">{error}</p>}
         <div className="flex flex-wrap gap-3">

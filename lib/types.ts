@@ -18,6 +18,14 @@ export interface Campaign {
   games?: Game[];
 }
 
+export interface CampaignPhoto {
+  id: string;
+  campaignId: string;
+  imageData: string;
+  revealed: boolean;
+  createdAt: string;
+}
+
 export interface CharacterProfile {
   birthPlace: string;
   residence: string;

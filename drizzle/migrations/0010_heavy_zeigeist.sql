@@ -1,0 +1,1 @@
+ALTER TABLE `campaign_photos` ADD `revealed` integer DEFAULT false NOT NULL;

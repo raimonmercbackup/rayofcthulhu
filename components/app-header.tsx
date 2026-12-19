@@ -40,7 +40,7 @@ export function PageFrame({
   children: React.ReactNode;
 }) {
   return (
-    <main className="relative min-h-screen overflow-hidden bg-background text-foreground">
+    <main className="archive-page relative min-h-screen overflow-hidden bg-background text-foreground">
       <div className="relative mx-auto flex min-h-screen max-w-5xl flex-col px-6 py-6 sm:px-10">
         <AppHeader />
         <section className="flex-1 py-10 sm:py-14">

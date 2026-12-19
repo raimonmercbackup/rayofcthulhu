@@ -18,6 +18,22 @@ export const campaigns = sqliteTable("campaigns", {
     .default(sql`(unixepoch())`),
 });
 
+export const campaignPhotos = sqliteTable(
+  "campaign_photos",
+  {
+    id: text("id").primaryKey(),
+    campaignId: text("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    imageData: text("image_data").notNull(),
+    revealed: integer("revealed", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => [index("campaign_photos_campaign_id_idx").on(table.campaignId)],
+);
+
 export const investigators = sqliteTable("investigators", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
