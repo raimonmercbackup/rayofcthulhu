@@ -3,18 +3,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Check, Copy, DoorOpen, UserRound, Users } from "lucide-react";
+import { DoorOpen, UserRound, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
+import { GameNoteList } from "@/components/game-note-list";
 import { errorMessage, requestJson } from "@/lib/client-api";
-import type { GameDetails } from "@/lib/types";
+import type { GameDetails, GameNote } from "@/lib/types";
 
 export function GameRoom() {
   const { gameId } = useParams<{ gameId: string }>();
   const [details, setDetails] = useState<GameDetails | null>(null);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [notes, setNotes] = useState<GameNote[] | null>(null);
+  const [notesError, setNotesError] = useState("");
 
   useEffect(() => {
     requestJson<GameDetails>(`/api/games/${gameId}`)
@@ -22,15 +24,15 @@ export function GameRoom() {
       .catch((cause: unknown) => setError(errorMessage(cause)));
   }, [gameId]);
 
-  async function copyGameId() {
-    try {
-      await navigator.clipboard.writeText(gameId);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setError("No se pudo copiar. Selecciona y copia el ID manualmente.");
-    }
-  }
+  useEffect(() => {
+    let active = true;
+    setNotes(null);
+    setNotesError("");
+    requestJson<{ notes: GameNote[] }>(`/api/games/${gameId}/recap`)
+      .then((result) => { if (active) setNotes(result.notes); })
+      .catch((cause: unknown) => { if (active) setNotesError(errorMessage(cause)); });
+    return () => { active = false; };
+  }, [gameId]);
 
   return (
     <PageFrame
@@ -43,24 +45,6 @@ export function GameRoom() {
     >
       {details && (
         <div className="grid gap-8">
-          <Card className="border-emerald-200/20 bg-emerald-200/[0.04]">
-            <CardHeader>
-              <CardTitle className="text-base">Comparte esta partida</CardTitle>
-              <CardDescription>
-                Tus amigos pueden usar este ID en «Unirse a partida». No hace falta crear una cuenta.
-              </CardDescription>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <code className="max-w-full break-all rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-emerald-100">
-                  {details.game.id}
-                </code>
-                <Button className="rounded-full" onClick={copyGameId} type="button" variant="outline">
-                  {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                  {copied ? "Copiado" : "Copiar ID"}
-                </Button>
-              </div>
-            </CardHeader>
-          </Card>
-
           <section>
             <div className="mb-4 flex items-center justify-between gap-4">
               <h2 className="flex items-center gap-2 text-lg font-semibold">
@@ -99,6 +83,19 @@ export function GameRoom() {
                   </Card>
                 ))}
               </div>
+            )}
+          </section>
+          <section className="grid gap-4">
+            <div>
+              <h2 className="text-lg font-semibold">Notas de la partida</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Historial cronológico de toda la mesa.</p>
+            </div>
+            {notesError ? (
+              <p className="text-sm text-red-300" role="alert">{notesError}</p>
+            ) : notes === null ? (
+              <p className="text-sm text-muted-foreground">Cargando notas…</p>
+            ) : (
+              <GameNoteList notes={notes} />
             )}
           </section>
           <div className="flex flex-wrap gap-3">

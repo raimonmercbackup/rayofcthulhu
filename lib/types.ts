@@ -79,3 +79,12 @@ export interface GameDetails {
   chapter: Chapter | null;
   players: GamePlayer[];
 }
+
+export interface GameNote {
+  id: string;
+  gameId: string;
+  playerId: string | null;
+  playerName: string;
+  content: string;
+  createdAt: string;
+}

@@ -4,13 +4,13 @@ import { HeaderDiceRoller } from "@/components/header-dice-roller";
 
 export function AppHeader() {
   return (
-    <header className="flex items-center justify-between border-b border-white/10 py-5">
+    <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-white/10 bg-background py-3">
       <Link className="flex items-center gap-3" href="/">
         <span className="grid size-9 place-items-center rounded-full border border-emerald-300/30 bg-emerald-300/10 text-emerald-200">
           <Eye aria-hidden="true" className="size-4" />
         </span>
         <span className="grid gap-0.5">
-          <span className="text-sm font-semibold tracking-[0.18em] uppercase">
+          <span className="text-xs font-semibold tracking-[0.1em] uppercase sm:text-sm sm:tracking-[0.18em]">
             Ray of Cthulhu
           </span>
           <span className="hidden font-mono text-[0.6rem] tracking-[0.14em] text-muted-foreground uppercase sm:block">
@@ -40,10 +40,10 @@ export function PageFrame({
   children: React.ReactNode;
 }) {
   return (
-    <main className="archive-page relative min-h-screen overflow-hidden bg-background text-foreground">
-      <div className="relative mx-auto flex min-h-screen max-w-5xl flex-col px-6 py-6 sm:px-10">
+    <main className="archive-page relative min-h-screen bg-background text-foreground">
+      <div className="relative mx-auto flex min-h-screen max-w-5xl flex-col px-4 sm:px-10">
         <AppHeader />
-        <section className="flex-1 py-10 sm:py-14">
+        <section className="flex-1 py-8 sm:py-14">
           <p className="text-xs tracking-[0.25em] text-emerald-200 uppercase">{eyebrow}</p>
           <h1 className="font-heading mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
             {title}

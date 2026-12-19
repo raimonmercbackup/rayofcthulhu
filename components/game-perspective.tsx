@@ -1,21 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
-import {
-  Check,
-  Copy,
-  Eye,
-  EyeOff,
-  Image as ImageIcon,
-  Play,
-  Users,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Copy, Eye, EyeOff, Play, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
 import { CharacterDetailDialog } from "@/components/character-detail-dialog";
+import { GameNotes } from "@/components/game-notes";
 import { InvestigatorGrid } from "@/components/investigator-grid";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { CampaignPhoto, Character, GameDetails, GamePlayer } from "@/lib/types";
@@ -23,7 +14,31 @@ import type { CampaignPhoto, Character, GameDetails, GamePlayer } from "@/lib/ty
 type PendingGameAction =
   | { type: "start" }
   | { type: "finish" }
+  | { type: "returnToLobby" }
   | { type: "removePlayer"; player: GamePlayer };
+
+function GameSection({
+  title,
+  children,
+  onToggle,
+}: {
+  title: string;
+  children: ReactNode;
+  onToggle?: (open: boolean) => void;
+}) {
+  return (
+    <details
+      className="group border border-white/10 bg-white/[0.03]"
+      onToggle={(event) => onToggle?.(event.currentTarget.open)}
+    >
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 font-semibold marker:content-none sm:px-5">
+        {title}
+        <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-emerald-200 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="border-t border-white/10 p-4 sm:p-5">{children}</div>
+    </details>
+  );
+}
 
 export function GamePerspective({ mode }: { mode: "master" | "player" }) {
   const { gameId, characterId } = useParams<{ gameId: string; characterId?: string }>();
@@ -44,18 +59,18 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
   const [mediaError, setMediaError] = useState("");
   const [visibilityPending, setVisibilityPending] = useState<string | null>(null);
 
-  const playerCharacter =
-    mode === "player"
-      ? details?.players.find((player) => player.characterId === characterId)?.character
-      : null;
   const players = details?.players.filter((player) => player.role === "player") ?? [];
+  const participant = details?.players.find((player) =>
+    mode === "master" ? player.role === "master" : player.role === "player" && player.characterId === characterId,
+  );
+  const groupPlayers = mode === "player"
+    ? players.filter((player) => player.characterId !== characterId)
+    : players;
   const campaignId = details?.game.campaignId;
 
   const notify = useCallback((message: string) => {
     setAnnouncement(message);
-    if (announcementTimeout.current !== null) {
-      window.clearTimeout(announcementTimeout.current);
-    }
+    if (announcementTimeout.current !== null) window.clearTimeout(announcementTimeout.current);
     announcementTimeout.current = window.setTimeout(() => {
       setAnnouncement("");
       announcementTimeout.current = null;
@@ -72,12 +87,6 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
     }
   }
 
-  async function openMedia() {
-    setMediaOpen(true);
-    setMediaLoading(true);
-    setMediaError("");
-  }
-
   async function togglePhotoVisibility(photo: CampaignPhoto) {
     if (!details || visibilityPending) return;
     setVisibilityPending(photo.id);
@@ -85,14 +94,9 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
     try {
       const { photo: updatedPhoto } = await requestJson<{ photo: CampaignPhoto }>(
         `/api/campaigns/${details.game.campaignId}/photos/${photo.id}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ revealed: !photo.revealed }),
-        },
+        { method: "PATCH", body: JSON.stringify({ revealed: !photo.revealed }) },
       );
-      setMediaPhotos((current) =>
-        current.map((item) => (item.id === updatedPhoto.id ? updatedPhoto : item)),
-      );
+      setMediaPhotos((current) => current.map((item) => item.id === updatedPhoto.id ? updatedPhoto : item));
     } catch (cause) {
       setMediaError(errorMessage(cause));
     } finally {
@@ -102,46 +106,27 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
 
   async function confirmGameAction() {
     if (!pendingAction) return;
-
     setActionError("");
     setActionPending(true);
-
     try {
       if (pendingAction.type === "removePlayer") {
-        await requestJson<{ participant: GamePlayer }>(
-          `/api/games/${gameId}/players/${pendingAction.player.id}`,
-          { method: "DELETE" },
-        );
+        await requestJson(`/api/games/${gameId}/players/${pendingAction.player.id}`, { method: "DELETE" });
         if (latestDetails.current) {
           latestDetails.current = {
             ...latestDetails.current,
-            players: latestDetails.current.players.filter(
-              (player) => player.id !== pendingAction.player.id,
-            ),
+            players: latestDetails.current.players.filter((player) => player.id !== pendingAction.player.id),
           };
+          setDetails(latestDetails.current);
         }
-        setDetails((current) =>
-          current
-            ? {
-                ...current,
-                players: current.players.filter(
-                  (player) => player.id !== pendingAction.player.id,
-                ),
-              }
-            : current,
-        );
       } else {
-        const { game } = await requestJson<{ game: GameDetails["game"] }>(
-          `/api/games/${gameId}`,
-          {
-            method: "PATCH",
-            body: JSON.stringify({ action: pendingAction.type }),
-          },
-        );
+        const { game } = await requestJson<{ game: GameDetails["game"] }>(`/api/games/${gameId}`, {
+          method: "PATCH",
+          body: JSON.stringify({ action: pendingAction.type }),
+        });
         if (latestDetails.current) {
           latestDetails.current = { ...latestDetails.current, game };
+          setDetails(latestDetails.current);
         }
-        setDetails((current) => (current ? { ...current, game } : current));
       }
       setPendingAction(null);
     } catch (cause) {
@@ -152,18 +137,14 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
   }
 
   function handleCharacterSaved(character: Character) {
-    const updatedDetails = latestDetails.current
-      ? {
-          ...latestDetails.current,
-          players: latestDetails.current.players.map((player) =>
-            player.characterId === character.id ? { ...player, character } : player,
-          ),
-        }
-      : null;
-
-    if (updatedDetails) {
-      latestDetails.current = updatedDetails;
-      setDetails(updatedDetails);
+    if (latestDetails.current) {
+      latestDetails.current = {
+        ...latestDetails.current,
+        players: latestDetails.current.players.map((player) =>
+          player.characterId === character.id ? { ...player, character } : player,
+        ),
+      };
+      setDetails(latestDetails.current);
     }
     setSelectedPlayer((current) =>
       current?.characterId === character.id ? { ...current, character } : current,
@@ -183,72 +164,46 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
     async function loadDetails() {
       try {
         const result = await requestJson<GameDetails>(`/api/games/${gameId}`);
-        if (active) {
-          const previous = latestDetails.current;
-          if (previous) {
-            const joinedPlayers =
-              mode === "master"
-                ? result.players.filter(
-                    (player) =>
-                      player.role === "player" &&
-                      !previous.players.some((previousPlayer) => previousPlayer.id === player.id),
-                  )
-                : [];
-            const messages = joinedPlayers.map(
-              (player) => `${player.character?.name ?? player.playerName} se ha unido a la partida.`,
-            );
-
-            if (!previous.game.startedAt && result.game.startedAt) {
-              messages.push(
-                mode === "player"
-                  ? "El master ha iniciado la partida."
-                  : "La partida ha comenzado.",
-              );
-            }
-
-            if (messages.length > 0) {
-              notify(messages.join(" "));
-            }
+        if (!active) return;
+        const previous = latestDetails.current;
+        if (previous) {
+          const messages = mode === "master"
+            ? result.players
+                .filter((player) => player.role === "player" && !previous.players.some((old) => old.id === player.id))
+                .map((player) => `${player.character?.name ?? player.playerName} se ha unido a la partida.`)
+            : [];
+          if (!previous.game.startedAt && result.game.startedAt) {
+            messages.push(mode === "player" ? "El master ha iniciado la partida." : "La partida ha comenzado.");
           }
-          latestDetails.current = result;
-          setSelectedPlayer((current) =>
-            current
-              ? result.players.find((player) => player.id === current.id) ?? null
-              : current,
-          );
-          setDetails(result);
-          setError("");
+          if (previous.game.startedAt && !result.game.startedAt) {
+            messages.push(mode === "player" ? "El master ha vuelto a la sala de espera." : "La partida ha vuelto a la sala de espera.");
+          }
+          if (messages.length) notify(messages.join(" "));
         }
+        latestDetails.current = result;
+        setSelectedPlayer((current) =>
+          current ? result.players.find((player) => player.id === current.id) ?? null : current,
+        );
+        setDetails(result);
+        setError("");
       } catch (cause) {
-        if (active) {
-          setError(errorMessage(cause));
-        }
+        if (active) setError(errorMessage(cause));
       } finally {
-        if (active) {
-          timeoutId = window.setTimeout(() => void loadDetails(), 2500);
-        }
+        if (active) timeoutId = window.setTimeout(() => void loadDetails(), 2500);
       }
     }
-
     void loadDetails();
-
     return () => {
       active = false;
-      if (timeoutId !== undefined) {
-        window.clearTimeout(timeoutId);
-      }
-      if (announcementTimeout.current !== null) {
-        window.clearTimeout(announcementTimeout.current);
-      }
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      if (announcementTimeout.current !== null) window.clearTimeout(announcementTimeout.current);
     };
   }, [gameId, mode, notify]);
 
   useEffect(() => {
     if (!mediaOpen || !campaignId) return;
-
     let active = true;
     let timeoutId: number | undefined;
-
     async function loadMedia() {
       try {
         const audience = mode === "master" ? "?audience=master" : "";
@@ -264,16 +219,12 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
       } finally {
         if (active) {
           setMediaLoading(false);
-          if (mode === "player") {
-            timeoutId = window.setTimeout(() => void loadMedia(), 2500);
-          }
+          if (mode === "player") timeoutId = window.setTimeout(() => void loadMedia(), 2500);
         }
       }
     }
-
     setMediaLoading(true);
     void loadMedia();
-
     return () => {
       active = false;
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
@@ -281,319 +232,201 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
   }, [campaignId, mediaOpen, mode]);
 
   useEffect(() => {
-    if (!pendingAction && !selectedPlayer && !mediaOpen) return;
-
+    if (!pendingAction && !selectedPlayer) return;
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !actionPending) {
         setPendingAction(null);
         setSelectedPlayer(null);
-        setMediaOpen(false);
       }
     }
-
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [mediaOpen, pendingAction, selectedPlayer]);
+  }, [actionPending, pendingAction, selectedPlayer]);
 
-  const confirmationTitle =
-    pendingAction?.type === "start"
-      ? "¿Iniciar la partida?"
-      : pendingAction?.type === "finish"
-        ? "¿Finalizar la partida?"
-        : "¿Quitar al jugador?";
-
-  const confirmationDescription =
-    pendingAction?.type === "start"
-      ? "Los jugadores pasarán a la vista de juego."
-      : pendingAction?.type === "finish"
-        ? "La partida quedará marcada como finalizada."
-        : pendingAction
-          ? `Se quitará a ${pendingAction.player.character?.name ?? pendingAction.player.playerName} de esta partida. Su personaje no se eliminará.`
-          : "";
-
-  const confirmationLabel =
-    pendingAction?.type === "start"
-      ? "Iniciar partida"
-      : pendingAction?.type === "finish"
-        ? "Finalizar partida"
-        : "Quitar jugador";
+  const confirmationTitle = pendingAction?.type === "start"
+    ? "¿Iniciar la partida?"
+    : pendingAction?.type === "finish" ? "¿Finalizar la partida?"
+      : pendingAction?.type === "returnToLobby" ? "¿Volver a la sala de espera?" : "¿Quitar al jugador?";
+  const confirmationDescription = pendingAction?.type === "start"
+    ? "Los jugadores pasarán a la vista de juego."
+    : pendingAction?.type === "finish"
+      ? "La partida quedará marcada como finalizada."
+      : pendingAction?.type === "returnToLobby"
+        ? "La partida volverá a estar en espera para todos. Se conservarán los jugadores y las notas."
+      : pendingAction?.type === "removePlayer"
+        ? `Se quitará a ${pendingAction.player.character?.name ?? pendingAction.player.playerName} de esta partida. Su personaje no se eliminará.`
+        : "";
+  const confirmationLabel = pendingAction?.type === "start"
+    ? "Iniciar partida"
+    : pendingAction?.type === "finish" ? "Finalizar partida"
+      : pendingAction?.type === "returnToLobby" ? "Volver a la sala" : "Quitar jugador";
 
   return (
     <PageFrame
-      description={details ? `${details.campaign.name}${details.chapter ? ` · ${details.chapter.name}` : ""}` : ""}
+      description={details?.chapter?.name}
       eyebrow={mode === "master" ? "Vista del master" : "Vista del investigador"}
-      title={
-        mode === "player"
-          ? playerCharacter?.name ?? (error ? "No se encontró la partida" : "Preparando tu investigador…")
-          : details
-            ? details.game.finishedAt
-              ? "Partida finalizada"
-              : details.game.startedAt
-                ? "Partida en curso"
-                : "Mesa de dirección"
-            : error
-              ? "No se encontró la partida"
-              : "Cargando partida…"
-      }
+      title={details?.campaign.name ?? (error ? "No se encontró la partida" : "Cargando partida…")}
     >
       {details && (
-        <div className="grid gap-8">
-          <div className="flex justify-end">
-            <Button
-              className="rounded-full"
-              onClick={() => void openMedia()}
-              type="button"
-              variant="outline"
-            >
-              <ImageIcon aria-hidden="true" />
-              Media
-            </Button>
-          </div>
-
+        <div className="grid gap-4">
+          {mode === "master" && !details.game.startedAt && !details.game.finishedAt && (
+            <section className="grid gap-4 border border-emerald-200/30 bg-emerald-200/[0.04] p-4 sm:p-5">
+              <div>
+                <h2 className="font-semibold">Invita al grupo</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Comparte el ID o el enlace antes de comenzar.</p>
+              </div>
+              {([
+                ["id", "ID de partida", details.game.id],
+                ["link", "Enlace para compartir con el grupo", shareLink],
+              ] as const).map(([key, label, value]) => (
+                <div className="grid gap-2" key={key}>
+                  <p className="text-sm text-muted-foreground">{label}</p>
+                  <code className="break-all border border-white/10 bg-black/30 px-3 py-2 text-xs text-emerald-100">{value}</code>
+                  <Button className="justify-self-start" onClick={() => void copyToClipboard(value, key)} type="button" variant="outline">
+                    {copied === key ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                    {copied === key ? "Copiado" : key === "id" ? "Copiar ID" : "Copiar enlace"}
+                  </Button>
+                </div>
+              ))}
+            </section>
+          )}
+          <p className="text-sm text-muted-foreground" role="status">
+            {details.game.finishedAt ? "Partida finalizada" : details.game.startedAt ? "Partida en curso" : "Esperando a que comience la partida"}
+            {mode === "player" && participant?.character ? ` · ${participant.character.name}` : ""}
+          </p>
           {announcement && (
-            <p
-              aria-live="polite"
-              className="border border-emerald-200/30 bg-emerald-200/[0.06] px-4 py-3 text-sm text-emerald-100"
-              role="status"
-            >
+            <p aria-live="polite" className="border border-emerald-200/30 bg-emerald-200/[0.06] px-4 py-3 text-sm text-emerald-100" role="status">
               {announcement}
             </p>
           )}
 
-          {mode === "player" && (
-            <p
-              aria-live="polite"
-              className="border border-emerald-200/30 bg-emerald-200/[0.06] px-4 py-3 text-sm text-emerald-100"
-              role="status"
+          {mode === "player" && participant && (
+            <button
+              aria-label={`Ver ficha de ${participant.character?.name ?? participant.playerName}`}
+              className="flex w-full items-center gap-4 border border-primary/70 bg-primary/10 p-4 text-left transition hover:border-primary hover:bg-primary/15"
+              onClick={() => setSelectedPlayer(participant)}
+              type="button"
             >
-              {details.game.finishedAt
-                ? "La partida ha finalizado."
-                : details.game.startedAt
-                  ? "La aventura ha comenzado."
-                  : "Asegúrate de que tus características y datos estén correctos antes de que empiece la partida."}
+              {participant.character?.photoUrl ? (
+                <img alt="" className="size-20 shrink-0 border border-white/10 object-cover sm:size-24" src={participant.character.photoUrl} />
+              ) : (
+                <span className="grid size-20 shrink-0 place-items-center border border-white/10 bg-black/20 text-emerald-200 sm:size-24">
+                  <UserRound aria-hidden="true" className="size-9" />
+                </span>
+              )}
+              <span className="grid min-w-0 flex-1 gap-1">
+                <span className="text-xs tracking-wider text-emerald-200 uppercase">Tu investigador</span>
+                <span className="break-words font-semibold">{participant.character?.name ?? participant.playerName}</span>
+                <span className="break-words text-sm text-muted-foreground">Jugador: {participant.playerName}</span>
+                <span className="mt-1 text-sm text-emerald-200">Ver ficha</span>
+              </span>
+              <ArrowUpRight aria-hidden="true" className="size-5 shrink-0 text-emerald-200" />
+            </button>
+          )}
+
+          <GameSection title="Información de la aventura">
+            <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
+              {details.campaign.description || "Esta campaña todavía no tiene descripción."}
             </p>
-          )}
+          </GameSection>
 
-          <Card className="border-emerald-200/20 bg-emerald-200/[0.04]">
-            <CardHeader>
-              <CardTitle className="text-base">ID de partida</CardTitle>
-              <div className="flex flex-wrap items-center gap-3">
-                <code className="max-w-full break-all border border-white/10 bg-black/30 px-3 py-2 font-mono text-xs text-emerald-100">
-                  {details.game.id}
-                </code>
-                <Button
-                  className="rounded-full"
-                  onClick={() => void copyToClipboard(details.game.id, "id")}
-                  type="button"
-                  variant="outline"
-                >
-                  {copied === "id" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                  {copied === "id" ? "Copiado" : "Copiar ID"}
-                </Button>
-              </div>
-              <CardDescription>Enlace para compartir con el grupo</CardDescription>
-              <div className="flex flex-wrap items-center gap-3">
-                <code className="max-w-full break-all border border-white/10 bg-black/30 px-3 py-2 font-mono text-xs text-emerald-100">
-                  {shareLink}
-                </code>
-                <Button
-                  className="rounded-full"
-                  onClick={() => void copyToClipboard(shareLink, "link")}
-                  type="button"
-                  variant="outline"
-                >
-                  {copied === "link" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                  {copied === "link" ? "Copiado" : "Copiar enlace"}
-                </Button>
-              </div>
-            </CardHeader>
-          </Card>
-
-          {mode === "master" ? (
-            details.game.startedAt ? (
-              <>
-                <section>
-                  <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
-                    <Users aria-hidden="true" className="size-5 text-emerald-200" />
-                    Investigadores ({players.length})
-                  </h2>
-                  <InvestigatorGrid onSelect={setSelectedPlayer} players={players} />
-                </section>
-                <div className="border-t border-white/10 pt-6">
-                  <Button
-                    className="rounded-full"
-                    disabled={actionPending || Boolean(details.game.finishedAt)}
-                    onClick={() => setPendingAction({ type: "finish" })}
-                    type="button"
-                    variant="destructive"
-                  >
-                    {details.game.finishedAt ? "Partida finalizada" : "Finalizar partida"}
-                  </Button>
-                  {details.game.finishedAt && (
-                    <p className="mt-3 text-sm text-muted-foreground">
-                      Finalizada el {new Date(details.game.finishedAt).toLocaleString("es-ES")}.
-                    </p>
-                  )}
-                </div>
-              </>
+          <GameSection onToggle={setMediaOpen} title="Media de la aventura">
+            {mediaLoading ? (
+              <p className="text-sm text-muted-foreground">Cargando imágenes…</p>
+            ) : mediaPhotos.length === 0 && !mediaError ? (
+              <p className="text-sm text-muted-foreground">
+                {mode === "player" ? "El master aún no ha revelado imágenes." : "Esta campaña aún no tiene imágenes."}
+              </p>
             ) : (
-              <>
-                <p
-                  aria-live="polite"
-                  className="border border-emerald-200/30 bg-emerald-200/[0.06] px-4 py-3 text-sm text-emerald-100"
-                  role="status"
-                >
-                  {details.game.finishedAt
-                    ? "La partida ha finalizado."
-                    : details.game.startedAt
-                      ? "La aventura ha comenzado."
-                      : "Asegúrate de que tus características y datos estén correctos antes de que empiece la partida."}
-                </p>
-                <section>
-                  <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
-                    <Users aria-hidden="true" className="size-5 text-emerald-200" />
-                    Jugadores ({players.length})
-                  </h2>
-                  {players.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      Esperando a que se unan los jugadores.
-                    </p>
-                  ) : (
-                    <InvestigatorGrid
-                      onRemove={(player) => setPendingAction({ type: "removePlayer", player })}
-                      onSelect={setSelectedPlayer}
-                      players={players}
-                      removalDisabled={actionPending}
-                    />
-                  )}
-                </section>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {mediaPhotos.map((photo, index) => (
+                  <figure className="relative" key={photo.id}>
+                    <img alt={`Imagen ${index + 1} de la campaña`} className="max-h-[65vh] w-full border border-white/10 object-contain" src={photo.imageData} />
+                    {mode === "master" && (
+                      <Button
+                        aria-label={photo.revealed ? `Ocultar imagen ${index + 1} a los jugadores` : `Revelar imagen ${index + 1} a los jugadores`}
+                        className="absolute right-2 top-2 bg-black/75"
+                        disabled={visibilityPending !== null}
+                        onClick={() => void togglePhotoVisibility(photo)}
+                        size="icon"
+                        type="button"
+                        variant="outline"
+                      >
+                        {photo.revealed ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+                      </Button>
+                    )}
+                  </figure>
+                ))}
+              </div>
+            )}
+            {mediaError && <p className="mt-3 text-sm text-red-300" role="alert">{mediaError}</p>}
+          </GameSection>
 
-                <div className="border-t border-white/10 pt-6">
-                  <Button
-                    className="rounded-full"
-                    disabled={actionPending}
-                    onClick={() => setPendingAction({ type: "start" })}
-                    type="button"
-                  >
-                    <Play aria-hidden="true" />
-                    Iniciar partida
-                  </Button>
-                </div>
-              </>
-            )
-          ) : (
-            <>
-              <section>
-                <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
-                  <Users aria-hidden="true" className="size-5 text-emerald-200" />
-                  Grupo de investigación ({players.length})
-                </h2>
-                {players.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    Esperando a que se unan los investigadores.
-                  </p>
-                ) : (
-                  <InvestigatorGrid
-                    currentCharacterId={characterId}
-                    onSelect={setSelectedPlayer}
-                    players={players}
-                  />
-                )}
-              </section>
+          <GameSection title={`Grupo de investigación (${groupPlayers.length})`}>
+            {groupPlayers.length ? (
+              <InvestigatorGrid
+                currentCharacterId={mode === "player" ? characterId : undefined}
+                onRemove={mode === "master" && !details.game.startedAt ? (player) => setPendingAction({ type: "removePlayer", player }) : undefined}
+                onSelect={setSelectedPlayer}
+                players={groupPlayers}
+                removalDisabled={actionPending}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">No hay otros investigadores en la mesa.</p>
+            )}
+          </GameSection>
 
-            </>
+          {(mode === "master" || details.game.startedAt) && (
+            <GameSection title="Notas">
+              {participant ? (
+                <GameNotes gameId={gameId} onNotification={notify} participant={participant} />
+              ) : (
+                <p className="text-sm text-muted-foreground">Debes unirte a la partida para escribir notas.</p>
+              )}
+            </GameSection>
           )}
 
-          {selectedPlayer &&
-            (mode === "master" || selectedPlayer.characterId === characterId) && (
-              <CharacterDetailDialog
-                gameId={gameId}
-                isOwnCharacter={selectedPlayer.characterId === characterId}
-                key={selectedPlayer.id}
-                mode={mode}
-                onClose={() => setSelectedPlayer(null)}
-                onSaved={handleCharacterSaved}
-                player={selectedPlayer}
-              />
-            )}
-
-          {mediaOpen && (
-            <div
-              className="fixed inset-0 z-40 grid place-items-center bg-black/80 p-4"
-              onMouseDown={(event) => {
-                if (event.target === event.currentTarget) setMediaOpen(false);
-              }}
-            >
-              <section
-                aria-labelledby="campaign-media-title"
-                aria-modal="true"
-                aria-busy={mediaLoading}
-                className="max-h-[90vh] w-full max-w-5xl overflow-y-auto border border-white/15 bg-background p-5 shadow-2xl sm:p-7"
-                role="dialog"
+          {mode === "master" && (
+            <div className="border-t border-white/10 pt-5">
+              {details.game.startedAt && !details.game.finishedAt && (
+                <Button
+                  className="mr-3 mb-3"
+                  disabled={actionPending}
+                  onClick={() => setPendingAction({ type: "returnToLobby" })}
+                  type="button"
+                  variant="outline"
+                >
+                  Volver a la sala de espera
+                </Button>
+              )}
+              <Button
+                disabled={actionPending || Boolean(details.game.finishedAt)}
+                onClick={() => setPendingAction({ type: details.game.startedAt ? "finish" : "start" })}
+                type="button"
+                variant={details.game.startedAt ? "destructive" : "default"}
               >
-                <div className="mb-5 flex items-center justify-between gap-4">
-                  <h2 className="font-heading text-2xl" id="campaign-media-title">Media</h2>
-                  <Button
-                    aria-label="Cerrar Media"
-                    onClick={() => setMediaOpen(false)}
-                    size="icon"
-                    type="button"
-                    variant="ghost"
-                  >
-                    <X aria-hidden="true" />
-                  </Button>
-                </div>
-                {mediaLoading ? (
-                  <p className="text-sm text-muted-foreground">Cargando imágenes…</p>
-                ) : mediaError && mediaPhotos.length === 0 ? (
-                  <p className="text-sm text-red-300" role="alert">{mediaError}</p>
-                ) : mediaPhotos.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {mode === "player"
-                      ? "El master aún no ha revelado imágenes."
-                      : "Esta campaña aún no tiene imágenes."}
-                  </p>
-                ) : (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {mediaPhotos.map((photo, index) => (
-                      <figure className="relative" key={photo.id}>
-                        <img
-                          alt={`Imagen ${index + 1} de la campaña`}
-                          className="max-h-[65vh] w-full rounded-lg border border-white/10 object-contain"
-                          src={photo.imageData}
-                        />
-                        {mode === "master" && (
-                          <Button
-                            aria-label={
-                              photo.revealed
-                                ? `Ocultar imagen ${index + 1} a los jugadores`
-                                : `Revelar imagen ${index + 1} a los jugadores`
-                            }
-                            className="absolute right-2 top-2 bg-black/75"
-                            disabled={visibilityPending !== null}
-                            onClick={() => void togglePhotoVisibility(photo)}
-                            size="icon"
-                            type="button"
-                            variant="outline"
-                          >
-                            {photo.revealed ? (
-                              <Eye aria-hidden="true" />
-                            ) : (
-                              <EyeOff aria-hidden="true" />
-                            )}
-                          </Button>
-                        )}
-                      </figure>
-                    ))}
-                  </div>
-                )}
-                {mediaError && !mediaLoading && mediaPhotos.length > 0 && (
-                  <p className="mt-4 text-sm text-red-300" role="alert">{mediaError}</p>
-                )}
-              </section>
+                {!details.game.startedAt && <Play aria-hidden="true" />}
+                {details.game.finishedAt ? "Partida finalizada" : details.game.startedAt ? "Finalizar partida" : "Iniciar partida"}
+              </Button>
+              {details.game.finishedAt && (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Finalizada el {new Date(details.game.finishedAt).toLocaleString("es-ES")}.
+                </p>
+              )}
             </div>
           )}
 
+          {selectedPlayer && (mode === "master" || selectedPlayer.characterId === characterId) && (
+            <CharacterDetailDialog
+              gameId={gameId}
+              isOwnCharacter={selectedPlayer.characterId === characterId}
+              key={selectedPlayer.id}
+              mode={mode}
+              onClose={() => setSelectedPlayer(null)}
+              onSaved={handleCharacterSaved}
+              player={selectedPlayer}
+            />
+          )}
           {mode === "master" && pendingAction && (
             <div
               className="fixed inset-0 z-30 grid place-items-center bg-black/75 p-4"
@@ -604,37 +437,13 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
                 }
               }}
             >
-              <section
-                aria-labelledby="game-action-title"
-                aria-modal="true"
-                className="w-full max-w-md border border-white/15 bg-background p-6 shadow-2xl"
-                role="dialog"
-              >
-                <h2 className="font-heading text-2xl" id="game-action-title">
-                  {confirmationTitle}
-                </h2>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                  {confirmationDescription}
-                </p>
-                {actionError && <p className="mt-4 text-sm text-red-300">{actionError}</p>}
+              <section aria-labelledby="game-action-title" aria-modal="true" className="w-full max-w-md border border-white/15 bg-background p-6 shadow-2xl" role="dialog">
+                <h2 className="font-heading text-2xl" id="game-action-title">{confirmationTitle}</h2>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">{confirmationDescription}</p>
+                {actionError && <p className="mt-4 text-sm text-red-300" role="alert">{actionError}</p>}
                 <div className="mt-6 flex flex-wrap justify-end gap-3">
-                  <Button
-                    disabled={actionPending}
-                    onClick={() => {
-                      setPendingAction(null);
-                      setActionError("");
-                    }}
-                    type="button"
-                    variant="outline"
-                  >
-                    Cancelar
-                  </Button>
-                  <Button
-                    disabled={actionPending}
-                    onClick={() => void confirmGameAction()}
-                    type="button"
-                    variant={pendingAction.type === "start" ? "default" : "destructive"}
-                  >
+                  <Button disabled={actionPending} onClick={() => { setPendingAction(null); setActionError(""); }} type="button" variant="outline">Cancelar</Button>
+                  <Button disabled={actionPending} onClick={() => void confirmGameAction()} type="button" variant={pendingAction.type === "finish" || pendingAction.type === "removePlayer" ? "destructive" : "default"}>
                     {actionPending ? "Guardando…" : confirmationLabel}
                   </Button>
                 </div>
@@ -643,8 +452,8 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
           )}
         </div>
       )}
-      {error && <p className="text-sm text-red-300">{error}</p>}
-      {actionError && !pendingAction && <p className="text-sm text-red-300">{actionError}</p>}
+      {error && <p className="text-sm text-red-300" role="alert">{error}</p>}
+      {actionError && !pendingAction && <p className="mt-3 text-sm text-red-300" role="alert">{actionError}</p>}
     </PageFrame>
   );
 }

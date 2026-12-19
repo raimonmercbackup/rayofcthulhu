@@ -153,3 +153,20 @@ export const gamePlayers = sqliteTable(
     ),
   ],
 );
+
+export const gameNotes = sqliteTable(
+  "game_notes",
+  {
+    id: text("id").primaryKey(),
+    gameId: text("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    playerId: text("player_id").references(() => gamePlayers.id, { onDelete: "set null" }),
+    playerName: text("player_name").notNull(),
+    content: text("content").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => [index("game_notes_game_id_idx").on(table.gameId)],
+);

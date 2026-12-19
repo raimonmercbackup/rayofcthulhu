@@ -89,6 +89,20 @@ export async function PATCH(
     if (startedGame) {
       return NextResponse.json({ game: startedGame });
     }
+  } else if (result.data.action === "returnToLobby") {
+    if (game.finishedAt) {
+      return NextResponse.json({ error: "La partida ya ha finalizado." }, { status: 409 });
+    }
+
+    const [waitingGame] = await db
+      .update(games)
+      .set({ startedAt: null })
+      .where(and(eq(games.id, gameId), isNotNull(games.startedAt), isNull(games.finishedAt)))
+      .returning();
+
+    if (waitingGame) {
+      return NextResponse.json({ game: waitingGame });
+    }
   } else {
     if (!game.startedAt) {
       return NextResponse.json(
@@ -116,7 +130,7 @@ export async function PATCH(
   if (!latestGame) {
     return NextResponse.json({ error: "No se encontró la partida." }, { status: 404 });
   }
-  if (result.data.action === "start" && latestGame.finishedAt) {
+  if ((result.data.action === "start" || result.data.action === "returnToLobby") && latestGame.finishedAt) {
     return NextResponse.json({ error: "La partida ya ha finalizado." }, { status: 409 });
   }
   if (result.data.action === "finish" && !latestGame.startedAt) {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BriefcaseBusiness, BookOpenText, ScrollText, UsersRound } from "lucide-react";
+import { BriefcaseBusiness, BookOpenText, CalendarDays, ScrollText, UsersRound } from "lucide-react";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
 
@@ -9,6 +9,12 @@ const dataSections = [
     title: "Campañas",
     description: "Consulta y administra tus campañas e historias.",
     icon: ScrollText,
+  },
+  {
+    href: "/games",
+    title: "Partidas",
+    description: "Consulta las partidas de tus campañas.",
+    icon: CalendarDays,
   },
   {
     href: "/characters",

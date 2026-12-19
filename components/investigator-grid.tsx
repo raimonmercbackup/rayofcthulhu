@@ -15,13 +15,16 @@ export function InvestigatorGrid({
   players: GamePlayer[];
   removalDisabled?: boolean;
 }) {
+  const orderedPlayers = [...players].sort(
+    (a, b) => Number(b.characterId === currentCharacterId) - Number(a.characterId === currentCharacterId),
+  );
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {players.map((player) => {
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      {orderedPlayers.map((player) => {
         const isCurrentCharacter =
           currentCharacterId !== undefined && player.characterId === currentCharacterId;
         const canOpen = Boolean(onSelect && (currentCharacterId === undefined || isCurrentCharacter));
-        const cardClassName = `grid gap-3 border p-4 text-left transition ${
+        const cardClassName = `grid min-w-0 gap-2 border p-3 text-left transition sm:gap-3 sm:p-4 ${
           isCurrentCharacter
             ? "border-primary/70 bg-primary/10"
             : "border-white/10 bg-white/[0.03]"
@@ -72,7 +75,7 @@ export function InvestigatorGrid({
             {onRemove && (
               <Button
                 aria-label={`Quitar a ${player.character?.name ?? player.playerName}`}
-                className="absolute right-2 top-2 z-10 size-11 shadow-lg"
+                className="absolute right-2 top-2 size-11 shadow-lg"
                 disabled={removalDisabled}
                 onClick={() => onRemove(player)}
                 size="icon"

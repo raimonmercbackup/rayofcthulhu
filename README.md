@@ -26,7 +26,13 @@ Las campañas pueden guardar hasta 10 imágenes; se pueden añadir y eliminar al
 o editar una campaña, y consultar desde Media en la vista de partida.
 La fecha de juego se asigna automáticamente al crear la partida. El master puede
 retirar jugadores antes de iniciarla, consultar sus fichas durante la partida y
-marcarla como finalizada. El ID y el enlace para unirse están disponibles en su vista.
+marcarla como finalizada. También puede devolver una partida en curso a la sala de
+espera sin perder participantes ni notas. El ID y el enlace para unirse solo aparecen
+en su vista mientras la partida espera a comenzar.
+En la partida se pueden guardar notas con fecha: cada jugador ve sus propias notas
+cuando empieza la sesión y el master ve todas, junto con avisos de nuevas notas mientras
+tiene la partida abierta. La página general de la partida muestra todas las notas en
+orden cronológico. No hay autenticación, así que no guardes información privada.
 Los retratos se redimensionan y se guardan en D1 como imágenes comprimidas.
 Para conectar una base D1:
 
@@ -53,6 +59,7 @@ Para conectar una base D1:
 - `/` — Crear partida o unirse con un ID.
 - `/new-game` y `/new-campaign` — Preparar sesiones y campañas.
 - `/campaigns` — Consultar campañas, capítulos y partidas.
+- `/games` — Consultar todas las partidas.
 - `/games/<id>` — Sala opcional de la partida.
 - `/games/<id>/choose-player` — Entrar como master o elegir/crear personaje.
 - `/games/<id>/master` — Vista del master; las partidas nuevas abren aquí y muestran quién se ha unido.

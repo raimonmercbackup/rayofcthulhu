@@ -16,6 +16,13 @@ export const campaignPhotoVisibilitySchema = z
   .object({ revealed: z.boolean() })
   .strict();
 
+export const gameNoteSchema = z
+  .object({
+    playerId: textField("El participante", 100),
+    content: textField("La nota", 4000),
+  })
+  .strict();
+
 const characterDiceRollSchema = z
   .object({
     dice: z.array(z.number().int().min(1).max(6)).min(1).max(3),
@@ -274,7 +281,7 @@ export const joinGameSchema = z.object({
 });
 
 export const gameActionSchema = z.object({
-  action: z.enum(["start", "finish"]),
+  action: z.enum(["start", "finish", "returnToLobby"]),
 });
 
 export function invalidJsonResponse() {
