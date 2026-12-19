@@ -7,6 +7,7 @@ import { CalendarDays, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormField, inputClassName, PageFrame } from "@/components/app-header";
+import { useLanguage } from "@/components/language-provider";
 import { CharacterProfileDetails } from "@/components/character-profile-details";
 import { CharacterProfileFields } from "@/components/character-profile-fields";
 import { CharacterSheetView } from "@/components/character-sheet-view";
@@ -21,6 +22,7 @@ import type { Character, CharacterProfile, Game } from "@/lib/types";
 export default function CharacterDetailPage() {
   const { characterId } = useParams<{ characterId: string }>();
   const router = useRouter();
+  const { language, t } = useLanguage();
   const [character, setCharacter] = useState<Character | null>(null);
   const [games, setGames] = useState<Game[]>([]);
   const [draft, setDraft] = useState<Character | null>(null);
@@ -171,8 +173,7 @@ export default function CharacterDetailPage() {
   async function deleteCharacter() {
     if (!character || deleting || saving) return;
     const confirmed = window.confirm(
-      `¿Seguro que quieres borrar a ${character.name}? Se eliminarán el personaje y su imagen. ` +
-        "Se quitará su referencia de las partidas, pero se conservará el historial de estas.",
+      t("confirmDeleteCharacter").replace("{name}", character.name),
     );
     if (!confirmed) return;
 
@@ -194,6 +195,7 @@ export default function CharacterDetailPage() {
       description={character ? `Jugador: ${character.playerName}` : ""}
       eyebrow="Investigador"
       title={character?.name ?? (error ? "No se encontró el personaje" : "Cargando personaje…")}
+      titleIsUserContent={Boolean(character)}
     >
       {character && (
         <div className="grid gap-8">
@@ -263,12 +265,14 @@ export default function CharacterDetailPage() {
                       value={draft.name}
                     />
                   </FormField>
-                  <p className="text-sm text-muted-foreground">Jugador: {draft.playerName}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Jugador: <span translate="no">{draft.playerName}</span>
+                  </p>
                   {draft.sheet && (
-                    <p className="text-xs text-muted-foreground">Edad: {draft.sheet.age}</p>
+                    <p className="text-xs text-muted-foreground">Edad: <span translate="no">{draft.sheet.age}</span></p>
                   )}
                   <p className="text-xs text-muted-foreground">
-                    Creado {new Date(draft.createdAt).toLocaleDateString("es-ES")}
+                    Creado {new Date(draft.createdAt).toLocaleDateString(language)}
                   </p>
                 </div>
               </div>
@@ -307,12 +311,12 @@ export default function CharacterDetailPage() {
                   <p className="mb-1 font-mono text-[0.65rem] tracking-[0.16em] text-emerald-200 uppercase">
                     Ficha de investigador · Archivo 01
                   </p>
-                  <p className="font-medium">{character.name}</p>
+                  <p className="font-medium" translate="no">{character.name}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Jugador: {character.playerName}
+                    Jugador: <span translate="no">{character.playerName}</span>
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Creado {new Date(character.createdAt).toLocaleDateString("es-ES")}
+                    Creado {new Date(character.createdAt).toLocaleDateString(language)}
                   </p>
                 </div>
               </div>
@@ -332,8 +336,8 @@ export default function CharacterDetailPage() {
                       <CardHeader className="flex-row items-center gap-3">
                         <CalendarDays className="size-5 text-emerald-200" />
                         <div>
-                          <CardTitle>
-                            {new Date(game.playedAt).toLocaleString("es-ES", {
+                          <CardTitle translate="no">
+                            {new Date(game.playedAt).toLocaleString(language, {
                               dateStyle: "medium",
                               timeStyle: "short",
                             })}

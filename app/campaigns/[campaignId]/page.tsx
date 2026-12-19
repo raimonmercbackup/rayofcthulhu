@@ -8,6 +8,7 @@ import { CampaignPhotoManager } from "@/components/campaign-photo-manager";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormField, inputClassName, PageFrame } from "@/components/app-header";
+import { useLanguage } from "@/components/language-provider";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { Campaign, CampaignPhoto, Game } from "@/lib/types";
 
@@ -15,6 +16,7 @@ type CampaignDraft = Pick<Campaign, "name" | "description" | "oneShot">;
 
 export default function CampaignDetailPage() {
   const { campaignId } = useParams<{ campaignId: string }>();
+  const { language } = useLanguage();
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [draft, setDraft] = useState<CampaignDraft | null>(null);
   const [saving, setSaving] = useState(false);
@@ -128,8 +130,10 @@ export default function CampaignDetailPage() {
   return (
     <PageFrame
       description={campaign?.description || "La historia espera a sus investigadores."}
+      descriptionIsUserContent={Boolean(campaign?.description)}
       eyebrow="Campaña"
       title={campaign?.name ?? (error ? "No se encontró la campaña" : "Cargando campaña…")}
+      titleIsUserContent={Boolean(campaign)}
     >
       {campaign && (
         <div className="grid gap-10">
@@ -238,10 +242,12 @@ export default function CampaignDetailPage() {
                       <Card className="h-full border-white/10 bg-white/[0.03] transition hover:border-emerald-200/30">
                         <CardHeader>
                           <div className="flex items-start justify-between gap-3">
-                            <CardTitle>{chapter.name}</CardTitle>
+                            <CardTitle translate="no">{chapter.name}</CardTitle>
                             <ArrowUpRight className="size-4 text-emerald-200" />
                           </div>
-                          <CardDescription>{chapter.description || "Sin descripción."}</CardDescription>
+                          <CardDescription translate={chapter.description ? "no" : undefined}>
+                            {chapter.description || "Sin descripción."}
+                          </CardDescription>
                         </CardHeader>
                       </Card>
                     </Link>
@@ -266,7 +272,7 @@ export default function CampaignDetailPage() {
                         <CalendarDays className="size-5 text-emerald-200" />
                         <div>
                           <CardTitle>
-                            {new Date(game.playedAt).toLocaleString("es-ES", {
+                            {new Date(game.playedAt).toLocaleString(language, {
                               dateStyle: "medium",
                               timeStyle: "short",
                             })}

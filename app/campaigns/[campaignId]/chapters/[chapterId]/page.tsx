@@ -6,11 +6,13 @@ import { useParams } from "next/navigation";
 import { CalendarDays } from "lucide-react";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
+import { useLanguage } from "@/components/language-provider";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { Campaign, Chapter, Game } from "@/lib/types";
 
 export default function ChapterDetailPage() {
   const { chapterId } = useParams<{ campaignId: string; chapterId: string }>();
+  const { language } = useLanguage();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [games, setGames] = useState<Game[]>([]);
@@ -31,8 +33,11 @@ export default function ChapterDetailPage() {
   return (
     <PageFrame
       description={chapter?.description || campaign?.name || "Sesiones de este capítulo."}
+      descriptionIsUserContent={Boolean(chapter?.description || campaign?.name)}
       eyebrow={campaign?.name ?? "Capítulo"}
+      eyebrowIsUserContent={Boolean(campaign)}
       title={chapter?.name ?? (error ? "No se encontró el capítulo" : "Cargando capítulo…")}
+      titleIsUserContent={Boolean(chapter)}
     >
       <h2 className="mb-4 text-lg font-semibold">Partidas del capítulo</h2>
       {games.length === 0 && !error ? (
@@ -46,7 +51,7 @@ export default function ChapterDetailPage() {
                   <CalendarDays className="size-5 text-emerald-200" />
                   <div>
                     <CardTitle>
-                      {new Date(game.playedAt).toLocaleString("es-ES", {
+                      {new Date(game.playedAt).toLocaleString(language, {
                         dateStyle: "medium",
                         timeStyle: "short",
                       })}

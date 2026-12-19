@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { errorMessage, requestJson } from "@/lib/client-api";
+import { useLanguage } from "@/components/language-provider";
 
 export function DeleteRecordButton({
   name,
@@ -18,6 +19,7 @@ export function DeleteRecordButton({
   onDeleted: () => void;
   disabled?: boolean;
 }) {
+  const { language, t } = useLanguage();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -42,14 +44,14 @@ export function DeleteRecordButton({
   return (
     <>
       <Button
-        aria-label={`Eliminar ${name}`}
+        aria-label={`${t("delete")} ${name}`}
         disabled={disabled}
         onClick={() => {
           setError("");
           dialogRef.current?.showModal();
         }}
         size="icon"
-        title={`Eliminar ${name}`}
+        title={`${t("delete")} ${name}`}
         type="button"
         variant="outline"
       >
@@ -64,17 +66,17 @@ export function DeleteRecordButton({
         }}
         ref={dialogRef}
       >
-        <h2 className="font-heading text-xl" id={titleId}>¿Eliminar {name}?</h2>
+        <h2 className="font-heading text-xl" id={titleId}>{language === "es" ? "¿" : ""}{t("delete")} {name}?</h2>
         <p className="mt-3 text-sm leading-6 text-muted-foreground" id={descriptionId}>
-          {description} Esta acción no se puede deshacer.
+          {description} {t("irreversible")}
         </p>
         {error && <p className="mt-4 text-sm text-red-300" role="alert">{error}</p>}
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <Button autoFocus disabled={pending} onClick={() => dialogRef.current?.close()} type="button" variant="outline">
-            Cancelar
+            {t("cancel")}
           </Button>
           <Button disabled={pending} onClick={() => void deleteRecord()} type="button" variant="destructive">
-            {pending ? "Eliminando…" : "Eliminar"}
+            {pending ? t("deleting") : t("delete")}
           </Button>
         </div>
       </dialog>

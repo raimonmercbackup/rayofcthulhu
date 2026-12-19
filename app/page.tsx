@@ -2,21 +2,23 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppHeader } from "@/components/app-header";
 import { inputClassName } from "@/components/app-header";
+import { useLanguage } from "@/components/language-provider";
 
 export default function Home() {
+  const { t } = useLanguage();
   const [joinOpen, setJoinOpen] = useState(false);
   const [gameId, setGameId] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
 
   function joinGame(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const id = gameId.trim();
     if (!id) {
-      setError("Introduce el ID que te ha compartido el master.");
+      setError(true);
       return;
     }
     window.location.assign(`/games/${encodeURIComponent(id)}/choose-player`);
@@ -26,53 +28,37 @@ export default function Home() {
     <main className="archive-page relative min-h-screen bg-background text-foreground">
       <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-4 sm:px-10 lg:px-12">
         <AppHeader />
-        <section className="flex flex-1 items-center py-16 md:py-24">
-          <div className="max-w-2xl">
-            <p className="mb-6 font-mono text-xs tracking-[0.18em] text-emerald-200 uppercase">
-              Archivo de investigación · Caso 001
-            </p>
-            <h1 className="font-heading text-5xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-7xl">
-              Prepara la partida.
-              <br />
-              <span className="text-emerald-200">Enfrenta lo desconocido.</span>
+        <section className="flex flex-1 items-center justify-center py-16 md:py-24">
+          <div className="flex w-full max-w-md flex-col items-center text-center">
+            <h1 className="font-heading text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
+              Ray of Cthulhu
             </h1>
-            <p className="mt-7 max-w-lg text-base leading-7 text-muted-foreground sm:text-lg">
-              Organiza campañas, comparte el código de tu partida y reúne a tus
-              investigadores. Tú llevas el misterio; nosotros, las notas.
+            <img alt="" className="mt-8 size-36 sm:size-44" src="/icon.svg" />
+            <p className="mt-8 text-base text-muted-foreground sm:text-lg">
+              {t("enterHorror")}
             </p>
-            <div className="mt-9 flex flex-wrap gap-3">
+            <div className="mt-9 grid w-full grid-cols-2 gap-3">
               <Button
-                className="h-11 rounded-full bg-emerald-200 px-6 text-zinc-950 hover:bg-emerald-100"
+                className="h-auto min-h-12 min-w-0 rounded-full bg-emerald-200 px-2 py-2 text-xs whitespace-normal text-zinc-950 hover:bg-emerald-100 sm:px-4 sm:text-sm"
                 render={<Link href="/new-game" />}
               >
-                Crear partida
-                <ArrowDown aria-hidden="true" />
+                {t("createGame")}
               </Button>
               <Button
-                className="h-11 rounded-full border-white/15 px-6"
+                className="h-auto min-h-12 min-w-0 rounded-full border-white/15 px-2 py-2 text-xs whitespace-normal sm:px-4 sm:text-sm"
                 onClick={() => {
-                  setError("");
+                  setError(false);
                   setJoinOpen(true);
                 }}
                 variant="outline"
               >
-                Unirse a partida
-                <ArrowUpRight aria-hidden="true" />
+                {t("joinGame")}
               </Button>
             </div>
-            <div className="mt-6 flex gap-5 text-sm text-muted-foreground">
-              <Link className="hover:text-foreground" href="/campaigns">
-                Ver campañas
-              </Link>
-              <Link className="hover:text-foreground" href="/characters">
-                Mis personajes
-              </Link>
-            </div>
           </div>
-
         </section>
         <footer className="border-t border-white/10 py-5 text-xs text-muted-foreground">
-          Ray of Cthulhu · Una herramienta para tus partidas de Call of Cthulhu.
+          {t("homeFooter")}
         </footer>
       </div>
 
@@ -92,17 +78,17 @@ export default function Home() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs tracking-[0.2em] text-emerald-200 uppercase">
-                  Invitación
+                  {t("invitation")}
                 </p>
                 <h2 className="font-heading mt-2 text-2xl font-semibold" id="join-title">
-                  Unirse a una partida
+                  {t("joinTitle")}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Pide al master el ID de la partida y escríbelo aquí.
+                  {t("joinDescription")}
                 </p>
               </div>
               <button
-                aria-label="Cerrar"
+                aria-label={t("close")}
                 className="rounded-full p-2 text-muted-foreground hover:bg-white/10 hover:text-foreground"
                 onClick={() => setJoinOpen(false)}
                 type="button"
@@ -112,19 +98,19 @@ export default function Home() {
             </div>
             <form className="mt-6 grid gap-4" onSubmit={joinGame}>
               <label className="grid gap-2 text-sm font-medium" htmlFor="game-id">
-                ID de partida
+                {t("gameId")}
                 <input
                   autoFocus
                   className={inputClassName}
                   id="game-id"
                   onChange={(event) => setGameId(event.target.value)}
-                  placeholder="Pega aquí el código"
+                  placeholder={t("pasteCode")}
                   value={gameId}
                 />
               </label>
-              {error && <p className="text-sm text-red-300">{error}</p>}
+              {error && <p className="text-sm text-red-300">{t("missingGameId")}</p>}
               <Button className="h-10 rounded-full bg-emerald-200 text-zinc-950 hover:bg-emerald-100" type="submit">
-                Continuar
+                {t("continue")}
               </Button>
             </form>
           </section>

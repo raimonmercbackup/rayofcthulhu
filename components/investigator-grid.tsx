@@ -49,11 +49,11 @@ export function InvestigatorGrid({
                 Tu investigador
               </span>
             )}
-            <span className="truncate font-semibold">
+            <span className="truncate font-semibold" translate="no">
               {player.character?.name ?? player.playerName}
             </span>
             <span className="truncate text-sm text-muted-foreground">
-              Jugador: {player.playerName}
+              Jugador: <span translate="no">{player.playerName}</span>
             </span>
           </>
         );

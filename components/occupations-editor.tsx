@@ -325,7 +325,7 @@ export function OccupationsEditor() {
               <option value="">Selecciona una habilidad o categoría</option>
               <optgroup label="Habilidades">
                 {availableSkills.map((skill) => (
-                  <option key={skill.name} value={`skill:${skill.name}`}>
+                  <option key={skill.name} translate="no" value={`skill:${skill.name}`}>
                     {localizeSkillName(skill.name)}
                   </option>
                 ))}
@@ -406,12 +406,12 @@ export function OccupationsEditor() {
               key={occupation.id}
             >
               <div className="min-w-0 flex-1">
-                <h3 className="font-medium">{localizeOccupationName(occupation.name)}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <h3 className="font-medium" translate="no">{localizeOccupationName(occupation.name)}</h3>
+                <p className="mt-1 text-sm text-muted-foreground" translate="no">
                   {localizeOccupationFormula(occupation.skillPointsFormula)} · Crédito{" "}
                   {localizeCreditRatingDescription(occupation.creditRating)}
                 </p>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                <p className="mt-2 text-sm leading-6 text-muted-foreground" translate="no">
                   {occupation.skillOptions.map(localizeOccupationSkillOption).join(" · ")}
                 </p>
               </div>

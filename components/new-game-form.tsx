@@ -85,7 +85,7 @@ export function NewGameForm() {
             >
               <option value="__create_campaign__">+ Crear nueva campaña…</option>
               {campaigns.map((campaign) => (
-                <option key={campaign.id} value={campaign.id}>
+                <option key={campaign.id} translate="no" value={campaign.id}>
                   {campaign.name}{campaign.oneShot ? " · Partida única" : ""}
                 </option>
               ))}
@@ -100,7 +100,7 @@ export function NewGameForm() {
               >
                 <option value="">Sin capítulo asignado</option>
                 {selectedCampaign.chapters.map((chapter) => (
-                  <option key={chapter.id} value={chapter.id}>
+                  <option key={chapter.id} translate="no" value={chapter.id}>
                     {chapter.name}
                   </option>
                 ))}

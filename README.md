@@ -22,6 +22,8 @@ npm run dev
 ## Datos de juego
 
 El modelo incluye campañas, capítulos, partidas, personajes y sus participantes.
+El selector de idioma guarda la preferencia en el navegador. La traducción al catalán
+y al inglés todavía es parcial: incluye la portada, Datos y las listas principales.
 Las campañas pueden guardar hasta 10 imágenes; se pueden añadir y eliminar al crear
 o editar una campaña, y consultar desde Media en la vista de partida.
 La fecha de juego se asigna automáticamente al crear la partida. El master puede

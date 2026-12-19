@@ -42,7 +42,7 @@ export function CharacterProfileDetails({
             {personalDetails.map((detail) => (
               <div key={detail.label}>
                 <dt className="text-xs text-black/65">{detail.label}</dt>
-                <dd className="mt-1 whitespace-pre-wrap font-mono">{detail.value}</dd>
+                <dd className="mt-1 whitespace-pre-wrap font-mono" translate="no">{detail.value}</dd>
               </div>
             ))}
           </dl>
@@ -57,7 +57,7 @@ export function CharacterProfileDetails({
             {backgroundDetails.map((detail) => (
               <div key={detail.label}>
                 <dt className="text-xs text-black/65">{detail.label}</dt>
-                <dd className="mt-1 whitespace-pre-wrap font-mono">{detail.value}</dd>
+                <dd className="mt-1 whitespace-pre-wrap font-mono" translate="no">{detail.value}</dd>
               </div>
             ))}
           </dl>

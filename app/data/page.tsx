@@ -1,47 +1,53 @@
+"use client";
+
 import Link from "next/link";
 import { BriefcaseBusiness, BookOpenText, CalendarDays, ScrollText, UsersRound } from "lucide-react";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
+import { useLanguage } from "@/components/language-provider";
 
 const dataSections = [
   {
     href: "/campaigns",
-    title: "Campañas",
-    description: "Consulta y administra tus campañas e historias.",
+    title: "campaigns",
+    description: "campaignsDataDescription",
     icon: ScrollText,
   },
   {
     href: "/games",
-    title: "Partidas",
-    description: "Consulta las partidas de tus campañas.",
+    title: "games",
+    description: "gamesDataDescription",
     icon: CalendarDays,
   },
   {
     href: "/characters",
-    title: "Personajes",
-    description: "Consulta los investigadores de tu archivo.",
+    title: "characters",
+    description: "charactersDataDescription",
     icon: UsersRound,
   },
   {
     href: "/skills",
-    title: "Habilidades",
-    description: "Añade, modifica o elimina habilidades y sus valores base.",
+    title: "skills",
+    description: "skillsDataDescription",
     icon: BookOpenText,
   },
   {
     href: "/occupations",
-    title: "Profesiones",
-    description: "Edita las profesiones, sus fórmulas y habilidades disponibles.",
+    title: "occupations",
+    description: "occupationsDataDescription",
     icon: BriefcaseBusiness,
   },
-];
+] as const;
 
 export default function DataPage() {
+  const { t } = useLanguage();
+
   return (
     <PageFrame
-      description="Accede a las colecciones y reglas disponibles en el archivo."
-      eyebrow="Archivo"
-      title="Datos"
+      description={t("dataDescription")}
+      eyebrow={t("archive")}
+      title={t("data")}
+      titleIsUserContent
     >
       <div className="grid gap-4 sm:grid-cols-2">
         {dataSections.map(({ description, href, icon: Icon, title }) => (
@@ -49,8 +55,8 @@ export default function DataPage() {
             <Card className="h-full border-white/10 bg-white/[0.03] transition-colors hover:border-emerald-200/30 hover:bg-white/[0.05]">
               <CardHeader>
                 <Icon aria-hidden="true" className="size-5 text-emerald-200" />
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
+                <CardTitle>{t(title)}</CardTitle>
+                <CardDescription>{t(description)}</CardDescription>
               </CardHeader>
             </Card>
           </Link>

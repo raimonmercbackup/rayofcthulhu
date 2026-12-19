@@ -8,6 +8,7 @@ import { PageFrame } from "@/components/app-header";
 import { CharacterDetailDialog } from "@/components/character-detail-dialog";
 import { GameNotes } from "@/components/game-notes";
 import { InvestigatorGrid } from "@/components/investigator-grid";
+import { useLanguage } from "@/components/language-provider";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { CampaignPhoto, Character, GameDetails, GamePlayer } from "@/lib/types";
 
@@ -42,6 +43,7 @@ function GameSection({
 
 export function GamePerspective({ mode }: { mode: "master" | "player" }) {
   const { gameId, characterId } = useParams<{ gameId: string; characterId?: string }>();
+  const { language } = useLanguage();
   const latestDetails = useRef<GameDetails | null>(null);
   const announcementTimeout = useRef<number | null>(null);
   const [details, setDetails] = useState<GameDetails | null>(null);
@@ -264,8 +266,10 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
   return (
     <PageFrame
       description={details?.chapter?.name}
+      descriptionIsUserContent
       eyebrow={mode === "master" ? "Vista del master" : "Vista del investigador"}
       title={details?.campaign.name ?? (error ? "No se encontró la partida" : "Cargando partida…")}
+      titleIsUserContent={Boolean(details)}
     >
       {details && (
         <div className="grid gap-4">
@@ -316,8 +320,10 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
               )}
               <span className="grid min-w-0 flex-1 gap-1">
                 <span className="text-xs tracking-wider text-emerald-200 uppercase">Tu investigador</span>
-                <span className="break-words font-semibold">{participant.character?.name ?? participant.playerName}</span>
-                <span className="break-words text-sm text-muted-foreground">Jugador: {participant.playerName}</span>
+                  <span className="break-words font-semibold" translate="no">{participant.character?.name ?? participant.playerName}</span>
+                  <span className="break-words text-sm text-muted-foreground">
+                    Jugador: <span translate="no">{participant.playerName}</span>
+                  </span>
                 <span className="mt-1 text-sm text-emerald-200">Ver ficha</span>
               </span>
               <ArrowUpRight aria-hidden="true" className="size-5 shrink-0 text-emerald-200" />
@@ -326,7 +332,11 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
 
           <GameSection title="Información de la aventura">
             <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
-              {details.campaign.description || "Esta campaña todavía no tiene descripción."}
+              {details.campaign.description ? (
+                <span translate="no">{details.campaign.description}</span>
+              ) : (
+                "Esta campaña todavía no tiene descripción."
+              )}
             </p>
           </GameSection>
 
@@ -410,7 +420,7 @@ export function GamePerspective({ mode }: { mode: "master" | "player" }) {
               </Button>
               {details.game.finishedAt && (
                 <p className="mt-3 text-sm text-muted-foreground">
-                  Finalizada el {new Date(details.game.finishedAt).toLocaleString("es-ES")}.
+                  Finalizada el {new Date(details.game.finishedAt).toLocaleString(language)}.
                 </p>
               )}
             </div>

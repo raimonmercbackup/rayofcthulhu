@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { Hexagon, X } from "lucide-react";
 import { DieRollButton, standardDice } from "@/components/dice-roller";
+import { useLanguage } from "@/components/language-provider";
 
 export function HeaderDiceRoller() {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState("");
   const selectedDie = standardDice.find((die) => die.id === selectedId);
@@ -26,7 +28,7 @@ export function HeaderDiceRoller() {
   return (
     <>
       <button
-        aria-label="Abrir lanzador de dados"
+        aria-label={t("openDice")}
         className="grid size-11 shrink-0 place-items-center text-emerald-200 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200"
         onClick={() => setOpen(true)}
         type="button"
@@ -50,14 +52,14 @@ export function HeaderDiceRoller() {
             <header className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs tracking-[0.2em] text-emerald-200 uppercase">
-                  Simulador
+                  {t("simulator")}
                 </p>
                 <h2 className="font-heading mt-2 text-2xl" id="dice-dialog-title">
-                  Tirada de dados
+                  {t("diceRoll")}
                 </h2>
               </div>
               <button
-                aria-label="Cerrar lanzador de dados"
+                aria-label={t("closeDice")}
                 className="grid size-10 shrink-0 place-items-center bg-transparent text-muted-foreground hover:text-foreground"
                 onClick={close}
                 type="button"
@@ -68,13 +70,13 @@ export function HeaderDiceRoller() {
 
             <div className="mt-7 grid gap-8 sm:grid-cols-[minmax(0,0.7fr)_1fr] sm:items-center">
               <label className="grid gap-2 text-sm">
-                Tipo de dado
+                {t("diceType")}
                 <select
                   className="h-11 rounded-md border border-white/15 bg-black/20 px-3 text-foreground"
                   onChange={(event) => setSelectedId(event.target.value)}
                   value={selectedId}
                 >
-                  <option value="">Elige un dado</option>
+                  <option value="">{t("chooseDie")}</option>
                   {standardDice.map((die) => (
                     <option key={die.id} value={die.id}>
                       {die.label}
@@ -82,7 +84,7 @@ export function HeaderDiceRoller() {
                   ))}
                 </select>
                 <span className="text-xs text-muted-foreground">
-                  Puedes volver a tirar tantas veces como quieras.
+                  {t("rollAgain")}
                 </span>
               </label>
 
@@ -101,7 +103,7 @@ export function HeaderDiceRoller() {
                   </div>
                 ) : (
                   <p className="text-center text-sm text-muted-foreground">
-                    Elige un dado para empezar.
+                    {t("chooseDieToStart")}
                   </p>
                 )}
               </div>

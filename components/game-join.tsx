@@ -176,6 +176,7 @@ export function GameJoin() {
   return (
     <PageFrame
       description={details ? `${details.campaign.name}${details.chapter ? ` · ${details.chapter.name}` : ""}` : ""}
+      descriptionIsUserContent
       eyebrow="Entrar en la mesa"
       title={details ? "¿Cómo vas a jugar?" : error ? "No se encontró la partida" : "Buscando partida…"}
     >
@@ -250,7 +251,7 @@ export function GameJoin() {
                   >
                     {characters.map((character) => (
                       <option key={character.id} value={character.id}>
-                        {character.name} · {character.playerName}
+                        <span translate="no">{character.name} · {character.playerName}</span>
                       </option>
                     ))}
                   </select>

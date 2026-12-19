@@ -8,11 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
 import { GameNoteList } from "@/components/game-note-list";
+import { useLanguage } from "@/components/language-provider";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { GameDetails, GameNote } from "@/lib/types";
 
 export function GameRoom() {
   const { gameId } = useParams<{ gameId: string }>();
+  const { language } = useLanguage();
   const [details, setDetails] = useState<GameDetails | null>(null);
   const [error, setError] = useState("");
   const [notes, setNotes] = useState<GameNote[] | null>(null);
@@ -37,8 +39,9 @@ export function GameRoom() {
   return (
     <PageFrame
       description={details ? `${details.campaign.name}${details.chapter ? ` · ${details.chapter.name}` : ""}` : ""}
+      descriptionIsUserContent
       eyebrow="Sala de partida"
-      title={details ? new Date(details.game.playedAt).toLocaleString("es-ES", {
+      title={details ? new Date(details.game.playedAt).toLocaleString(language, {
         dateStyle: "full",
         timeStyle: "short",
       }) : error ? "No se encontró la partida" : "Cargando partida…"}
@@ -72,7 +75,7 @@ export function GameRoom() {
                         <UserRound aria-hidden="true" className="size-5" />
                       </span>
                       <div className="min-w-0">
-                        <CardTitle className="truncate">
+                        <CardTitle className="truncate" translate="no">
                           {player.role === "master" ? `${player.playerName} · Master` : player.character?.name ?? player.playerName}
                         </CardTitle>
                         <CardDescription>

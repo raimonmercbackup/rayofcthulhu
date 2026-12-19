@@ -186,12 +186,15 @@ export function CharacterSheetView({
                     key={`${skill.name}:${skill.specialization}`}
                   >
                     <span className="min-w-0 flex-1">
-                      {localizeSkillName(skill.name)}
-                      {skill.specialization ? ` (${skill.specialization})` : ""}
+                      <span translate="no">
+                        {localizeSkillName(skill.name)}
+                        {skill.specialization ? ` (${skill.specialization})` : ""}
+                      </span>
                       <span className="mt-1 block text-xs text-black/60">
-                        Base {skill.baseValue}% · +{skill.occupationPoints} ocupación · +
-                        {skill.personalInterestPoints} interés
-                        {skill.notes ? ` · ${localizeSkillNote(skill.notes)}` : ""}
+                        Base <span translate="no">{skill.baseValue}%</span> · +
+                        <span translate="no">{skill.occupationPoints}</span> ocupación · +
+                        <span translate="no">{skill.personalInterestPoints}</span> interés
+                        {skill.notes && <span translate="no"> · {localizeSkillNote(skill.notes)}</span>}
                       </span>
                     </span>
                     <strong className="shrink-0 font-mono text-lg">{skill.value}%</strong>
@@ -228,12 +231,14 @@ export function CharacterSheetView({
                       key={skill.name}
                     >
                       <span className="min-w-0 flex-1">
-                        {localizeSkillName(skill.name)}
-                        {skill.notes && (
-                          <span className="mt-1 block text-xs text-black/60">
-                            {localizeSkillNote(skill.notes)}
-                          </span>
-                        )}
+                        <span translate="no">
+                          {localizeSkillName(skill.name)}
+                          {skill.notes && (
+                            <span className="mt-1 block text-xs text-black/60">
+                              {localizeSkillNote(skill.notes)}
+                            </span>
+                          )}
+                        </span>
                       </span>
                       <strong className="shrink-0 font-mono text-lg">{skill.baseValue}%</strong>
                       {showSkillCheckDice && (

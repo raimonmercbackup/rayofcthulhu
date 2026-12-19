@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
 import { DeleteRecordButton } from "@/components/delete-record-button";
+import { useLanguage } from "@/components/language-provider";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { Character } from "@/lib/types";
 
 export default function CharactersPage() {
+  const { t } = useLanguage();
   const [characters, setCharacters] = useState<Character[]>([]);
   const [error, setError] = useState("");
 
@@ -22,23 +24,23 @@ export default function CharactersPage() {
 
   return (
     <PageFrame
-      description="Los investigadores que acompañan tus partidas."
-      eyebrow="Sociedad de investigadores"
-      title="Personajes"
+      description={t("charactersDescription")}
+      eyebrow={t("charactersEyebrow")}
+      title={t("characters")}
     >
       <Button
         className="mb-6 rounded-full bg-emerald-200 text-zinc-950 hover:bg-emerald-100"
         render={<Link href="/new-character" />}
       >
         <Plus aria-hidden="true" />
-        Crear personaje
+        {t("newCharacter")}
       </Button>
       {error && <p className="text-sm text-red-300">{error}</p>}
       {characters.length === 0 && !error ? (
         <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
           <UserRound aria-hidden="true" className="mx-auto size-7 text-emerald-200" />
-          <p className="mt-3 font-medium">Aún no hay personajes</p>
-          <p className="mt-1 text-sm text-muted-foreground">Crea uno o únete a una partida.</p>
+          <p className="mt-3 font-medium">{t("noCharacters")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("createCharacterHint")}</p>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -62,8 +64,10 @@ export default function CharactersPage() {
                           </span>
                         )}
                         <div>
-                          <CardTitle>{character.name}</CardTitle>
-                          <CardDescription className="mt-1">Jugador: {character.playerName}</CardDescription>
+                          <CardTitle translate="no">{character.name}</CardTitle>
+                          <CardDescription className="mt-1">
+                            {t("player")}: <span translate="no">{character.playerName}</span>
+                          </CardDescription>
                         </div>
                       </div>
                       <ArrowUpRight aria-hidden="true" className="size-4 text-emerald-200" />
@@ -73,9 +77,9 @@ export default function CharactersPage() {
               </Link>
               <div className="absolute right-4 top-4">
                 <DeleteRecordButton
-                  description="Se eliminarán su ficha y su retrato. Las partidas y notas se conservarán, sin la ficha del personaje."
+                  description={t("deleteCharacterDescription")}
                   endpoint={`/api/characters/${character.id}`}
-                  name={`el personaje ${character.name}`}
+                  name={`${t("deleteCharacter")} ${character.name}`}
                   onDeleted={() => setCharacters((current) => current.filter((item) => item.id !== character.id))}
                 />
               </div>

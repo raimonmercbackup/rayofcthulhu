@@ -249,8 +249,8 @@ export function SkillsEditor() {
               key={skill.id}
             >
               <div>
-                <h3 className="font-medium">{localizeSkillName(skill.name)}</h3>
-                <p className="text-sm text-muted-foreground">
+                <h3 className="font-medium" translate="no">{localizeSkillName(skill.name)}</h3>
+                <p className="text-sm text-muted-foreground" translate="no">
                   Base {skill.baseValue}% ·{" "}
                   {skill.groups.length
                     ? skill.groups

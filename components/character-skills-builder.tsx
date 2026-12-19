@@ -336,7 +336,7 @@ export function CharacterSkillsBuilder({
         >
           <option value="">Selecciona una ocupación</option>
           {availableOccupations.map((item) => (
-            <option key={item.id} value={item.id}>
+            <option key={item.id} translate="no" value={item.id}>
               {getOccupationLabel(item.id, availableOccupations)}
             </option>
           ))}
@@ -396,7 +396,7 @@ export function CharacterSkillsBuilder({
                 {availableOccupationSkills
                   .filter((name) => !personalSkillKeys.has(getSkillKey(name, "")))
                   .map((name) => (
-                  <option key={name} value={name}>
+                  <option key={name} translate="no" value={name}>
                     {name === "Credit Rating" && creditRatingRange
                       ? `${localizeSkillName(name)} (${creditRatingRange.minimum}–${creditRatingRange.maximum})`
                       : localizeSkillName(name)}
@@ -444,7 +444,7 @@ export function CharacterSkillsBuilder({
                 {availableSkills
                   .filter(({ name }) => !occupationSkillKeys.has(getSkillKey(name, "")))
                   .map(({ name }) => (
-                    <option key={name} value={name}>
+                    <option key={name} translate="no" value={name}>
                       {localizeSkillName(name)}
                     </option>
                   ))}
@@ -481,7 +481,7 @@ export function CharacterSkillsBuilder({
                   key={getSkillKey(skill.name, skill.specialization)}
                 >
                   <div className="self-center">
-                    <p className="font-medium">
+                    <p className="font-medium" translate="no">
                       {getSkillLabel(skill.name, skill.specialization)}
                     </p>
                     <p className="text-xs text-muted-foreground">

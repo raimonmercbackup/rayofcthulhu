@@ -257,11 +257,11 @@ export function CharacterDetailDialog({
                 </FormField>
               ) : (
                 <h2 className="mt-2 text-3xl" id="character-detail-title">
-                  {character?.name ?? player.playerName}
+                  <span translate="no">{character?.name ?? player.playerName}</span>
                 </h2>
               )}
               <p className="mt-2 text-sm text-muted-foreground">
-                Jugador: {player.playerName}
+                Jugador: <span translate="no">{player.playerName}</span>
               </p>
               {canEditText && character?.sheet && (
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -273,6 +273,7 @@ export function CharacterDetailDialog({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 alt={`Retrato de ${character.name}`}
+                translate="no"
                 className="size-20 shrink-0 border border-white/15 object-cover sm:size-24"
                 src={character.photoUrl}
               />
