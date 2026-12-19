@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { FormField, inputClassName } from "@/components/app-header";
+import { DeleteRecordButton } from "@/components/delete-record-button";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import {
   type CharacterSkillDefinition,
@@ -53,7 +54,6 @@ export function SkillsEditor() {
   const [skills, setSkills] = useState<SkillRecord[]>([]);
   const [form, setForm] = useState<SkillForm>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -136,23 +136,6 @@ export function SkillsEditor() {
       );
       setNotice(editingId ? "Habilidad actualizada." : "Habilidad añadida.");
       resetForm();
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function deleteSkill(skill: SkillRecord) {
-    setError("");
-    setNotice("");
-    setSaving(true);
-    try {
-      await requestJson<{ deleted: boolean }>(`/api/skills/${skill.id}`, { method: "DELETE" });
-      setSkills((current) => current.filter((item) => item.id !== skill.id));
-      setDeleteId(null);
-      if (editingId === skill.id) resetForm();
-      setNotice("Habilidad eliminada.");
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -282,29 +265,18 @@ export function SkillsEditor() {
                 <Button onClick={() => startEditing(skill)} type="button" variant="outline">
                   Editar
                 </Button>
-                {deleteId === skill.id ? (
-                  <>
-                    <Button
-                      disabled={saving}
-                      onClick={() => void deleteSkill(skill)}
-                      type="button"
-                      variant="destructive"
-                    >
-                      Confirmar
-                    </Button>
-                    <Button onClick={() => setDeleteId(null)} type="button" variant="outline">
-                      No
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    onClick={() => setDeleteId(skill.id)}
-                    type="button"
-                    variant="destructive"
-                  >
-                    Eliminar
-                  </Button>
-                )}
+                <DeleteRecordButton
+                  description="Se eliminarán también sus referencias en las profesiones."
+                  disabled={saving}
+                  endpoint={`/api/skills/${skill.id}`}
+                  name={`la habilidad ${localizeSkillName(skill.name)}`}
+                  onDeleted={() => {
+                    setSkills((current) => current.filter((item) => item.id !== skill.id));
+                    if (editingId === skill.id) resetForm();
+                    setError("");
+                    setNotice("Habilidad eliminada.");
+                  }}
+                />
               </div>
             </article>
           ))

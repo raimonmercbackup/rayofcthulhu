@@ -46,6 +46,21 @@ export async function GET(
   });
 }
 
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ gameId: string }> },
+) {
+  const { gameId } = await params;
+  const [game] = await db.delete(games)
+    .where(eq(games.id, gameId))
+    .returning({ id: games.id });
+
+  if (!game) {
+    return NextResponse.json({ error: "No se encontró la partida." }, { status: 404 });
+  }
+  return NextResponse.json({ deleted: true });
+}
+
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ gameId: string }> },

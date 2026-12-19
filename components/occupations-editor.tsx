@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { FormField, inputClassName } from "@/components/app-header";
+import { DeleteRecordButton } from "@/components/delete-record-button";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { OccupationDefinition } from "@/lib/occupations";
 import type { CharacterSkillDefinition } from "@/lib/character-skills";
@@ -69,7 +70,6 @@ export function OccupationsEditor() {
   const [form, setForm] = useState<OccupationForm>(emptyForm);
   const [selectedSkillOption, setSelectedSkillOption] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -189,25 +189,6 @@ export function OccupationsEditor() {
       );
       setNotice(editingId ? "Profesión actualizada." : "Profesión añadida.");
       resetForm();
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function deleteOccupation(occupation: OccupationRecord) {
-    setError("");
-    setNotice("");
-    setSaving(true);
-    try {
-      await requestJson<{ deleted: boolean }>(`/api/occupations/${occupation.id}`, {
-        method: "DELETE",
-      });
-      setOccupations((current) => current.filter((item) => item.id !== occupation.id));
-      setDeleteId(null);
-      if (editingId === occupation.id) resetForm();
-      setNotice("Profesión eliminada.");
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -438,29 +419,18 @@ export function OccupationsEditor() {
                 <Button onClick={() => startEditing(occupation)} type="button" variant="outline">
                   Editar
                 </Button>
-                {deleteId === occupation.id ? (
-                  <>
-                    <Button
-                      disabled={saving}
-                      onClick={() => void deleteOccupation(occupation)}
-                      type="button"
-                      variant="destructive"
-                    >
-                      Confirmar
-                    </Button>
-                    <Button onClick={() => setDeleteId(null)} type="button" variant="outline">
-                      No
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    onClick={() => setDeleteId(occupation.id)}
-                    type="button"
-                    variant="destructive"
-                  >
-                    Eliminar
-                  </Button>
-                )}
+                <DeleteRecordButton
+                  description="La profesión dejará de estar disponible para nuevos personajes. Los personajes existentes se conservarán."
+                  disabled={saving}
+                  endpoint={`/api/occupations/${occupation.id}`}
+                  name={`la profesión ${localizeOccupationName(occupation.name)}`}
+                  onDeleted={() => {
+                    setOccupations((current) => current.filter((item) => item.id !== occupation.id));
+                    if (editingId === occupation.id) resetForm();
+                    setError("");
+                    setNotice("Profesión eliminada.");
+                  }}
+                />
               </div>
             </article>
           ))

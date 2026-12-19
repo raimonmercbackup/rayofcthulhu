@@ -34,6 +34,10 @@ cuando empieza la sesión y el master ve todas, junto con avisos de nuevas notas
 tiene la partida abierta. La página general de la partida muestra todas las notas en
 orden cronológico. No hay autenticación, así que no guardes información privada.
 Los retratos se redimensionan y se guardan en D1 como imágenes comprimidas.
+Desde Datos se pueden eliminar personajes, partidas, campañas, habilidades y
+profesiones. Al eliminar una campaña se eliminan también sus capítulos, partidas,
+notas e imágenes, pero no los personajes. Al eliminar un personaje se elimina su
+retrato y se conserva el historial de sus notas en las partidas.
 Para conectar una base D1:
 
 1. Crea una base con `npx cf d1 create --name ray-of-cthulhu-db` y copia el ID.

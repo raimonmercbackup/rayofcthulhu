@@ -6,6 +6,7 @@ import { ArrowUpRight, CalendarDays, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFrame } from "@/components/app-header";
+import { DeleteRecordButton } from "@/components/delete-record-button";
 import { errorMessage, requestJson } from "@/lib/client-api";
 import type { Campaign, Game } from "@/lib/types";
 
@@ -64,26 +65,36 @@ export default function GamesPage() {
             const campaign = campaigns.find((item) => item.id === game.campaignId);
             const chapter = campaign?.chapters.find((item) => item.id === game.chapterId);
             return (
-              <Link href={`/games/${game.id}`} key={game.id}>
-                <Card className="h-full border-white/10 bg-white/[0.03] transition hover:border-emerald-200/30 hover:bg-white/[0.05]">
-                  <CardHeader>
-                    <div className="flex items-start justify-between gap-3">
-                      <CardTitle>{campaign?.name ?? "Campaña no disponible"}</CardTitle>
-                      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-emerald-200" />
-                    </div>
-                    {chapter && <CardDescription>{chapter.name}</CardDescription>}
-                    <p className="text-sm text-muted-foreground">
-                      {new Date(game.playedAt).toLocaleString("es-ES", {
-                        dateStyle: "long",
-                        timeStyle: "short",
-                      })}
-                    </p>
-                    <p className="pt-2 text-xs text-emerald-200">
-                      {game.finishedAt ? "Finalizada" : game.startedAt ? "En curso" : "En espera"}
-                    </p>
-                  </CardHeader>
-                </Card>
-              </Link>
+              <article className="relative" key={game.id}>
+                <Link href={`/games/${game.id}`}>
+                  <Card className="h-full border-white/10 bg-white/[0.03] transition hover:border-emerald-200/30 hover:bg-white/[0.05]">
+                    <CardHeader>
+                      <div className="flex items-start justify-between gap-3 pr-12">
+                        <CardTitle>{campaign?.name ?? "Campaña no disponible"}</CardTitle>
+                        <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-emerald-200" />
+                      </div>
+                      {chapter && <CardDescription>{chapter.name}</CardDescription>}
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(game.playedAt).toLocaleString("es-ES", {
+                          dateStyle: "long",
+                          timeStyle: "short",
+                        })}
+                      </p>
+                      <p className="pt-2 text-xs text-emerald-200">
+                        {game.finishedAt ? "Finalizada" : game.startedAt ? "En curso" : "En espera"}
+                      </p>
+                    </CardHeader>
+                  </Card>
+                </Link>
+                <div className="absolute right-4 top-4">
+                  <DeleteRecordButton
+                    description="Se eliminarán sus participantes y notas. La campaña y los personajes se conservarán."
+                    endpoint={`/api/games/${game.id}`}
+                    name={`la partida de ${campaign?.name ?? "campaña no disponible"} del ${new Date(game.playedAt).toLocaleString("es-ES")}`}
+                    onDeleted={() => setGames((current) => current.filter((item) => item.id !== game.id))}
+                  />
+                </div>
+              </article>
             );
           })}
         </div>

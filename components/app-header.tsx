@@ -1,14 +1,11 @@
 import Link from "next/link";
-import { Eye } from "lucide-react";
 import { HeaderDiceRoller } from "@/components/header-dice-roller";
 
 export function AppHeader() {
   return (
     <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-white/10 bg-background py-3">
       <Link className="flex items-center gap-3" href="/">
-        <span className="grid size-9 place-items-center rounded-full border border-emerald-300/30 bg-emerald-300/10 text-emerald-200">
-          <Eye aria-hidden="true" className="size-4" />
-        </span>
+        <img alt="" aria-hidden="true" className="size-9 shrink-0" src="/icon.svg" />
         <span className="grid gap-0.5">
           <span className="text-xs font-semibold tracking-[0.1em] uppercase sm:text-sm sm:tracking-[0.18em]">
             Ray of Cthulhu

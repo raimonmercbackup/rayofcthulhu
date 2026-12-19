@@ -33,6 +33,21 @@ export async function GET(
   });
 }
 
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ campaignId: string }> },
+) {
+  const { campaignId } = await params;
+  const [campaign] = await db.delete(campaigns)
+    .where(eq(campaigns.id, campaignId))
+    .returning({ id: campaigns.id });
+
+  if (!campaign) {
+    return NextResponse.json({ error: "No se encontró la campaña." }, { status: 404 });
+  }
+  return NextResponse.json({ deleted: true });
+}
+
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ campaignId: string }> },
